@@ -508,7 +508,7 @@ namespace Photon.Voice.Unity
 
         protected void CalcStatistics()
         {
-            float now = Time.time;
+            float now = Time.unscaledTime;
             int recv = this.VoiceClient.FramesReceived - this.referenceFramesReceived;
             int lost = this.VoiceClient.FramesLost - this.referenceFramesLost;
             float t = now - this.statsReferenceTime;

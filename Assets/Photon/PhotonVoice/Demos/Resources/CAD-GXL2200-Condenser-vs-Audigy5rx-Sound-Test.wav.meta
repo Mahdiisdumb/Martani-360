@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: aa38d077f4348be4d8a9d27690710cb0
+guid: 75e31789e74c5384f9710a8bd7e69483
 AudioImporter:
   externalObjects: {}
   serializedVersion: 6
@@ -24,6 +24,6 @@ AssetOrigin:
   serializedVersion: 1
   productId: 130518
   packageName: Photon Voice 2
-  packageVersion: 2.64
+  packageVersion: 2.65
   assetPath: Assets/Photon/PhotonVoice/Demos/Resources/CAD-GXL2200-Condenser-vs-Audigy5rx-Sound-Test.wav
-  uploadId: 1012102
+  uploadId: 1060776

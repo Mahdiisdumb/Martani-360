@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 463ba905b6eee9d46baf5017e43eb73a
+guid: 5fad723d94e8a3144a58bebb9dd85f6b
 AudioImporter:
   externalObjects: {}
   serializedVersion: 6
@@ -24,6 +24,6 @@ AssetOrigin:
   serializedVersion: 1
   productId: 130518
   packageName: Photon Voice 2
-  packageVersion: 2.64
+  packageVersion: 2.65
   assetPath: Assets/Photon/PhotonVoice/Demos/Resources/music_zapsplat_atmospheric_tension.wav
-  uploadId: 1012102
+  uploadId: 1060776

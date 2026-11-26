@@ -132,7 +132,7 @@ namespace Photon.Voice
             }
             else
             {
-                if (opt.TargetActors != null && opt.TargetActors.Length == 0) // Voice Core does not do such calls but better check again because LoadBalancing sends to all except the local client if the list is empty
+                if (targetPlayers != null && targetPlayers.Length == 0) // Voice Core does not do such calls but better check again because LoadBalancing sends to all except the local client if the list is empty
                 {
                     throw new ArgumentException("LoadBalancingTransport: no targets specified in Send* method call");
                 }

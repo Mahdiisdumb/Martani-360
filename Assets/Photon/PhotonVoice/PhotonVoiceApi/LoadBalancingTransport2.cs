@@ -94,12 +94,13 @@ namespace Photon.Voice
             else
             {
                 content = content0 as byte[];
-                contentLength = content.Length;
+                contentLength = content == null ? 0 : content.Length;
             }
 
-            if (content == null || contentLength < 3)
+            if (content == null || contentLength < 3 || content[sliceOffset] < 3 || content[sliceOffset] > contentLength)
             {
-                this.logger.Log(LogLevel.Error, "[PV] onVoiceFrameEvent did not receive data (readable as byte[]) " + content0);
+                this.logger.Log(LogLevel.Warning, "[PV] onVoiceFrameEvent: malformed event dropped");
+                slice?.Dispose(); // return to the pool
             }
             else
             {
@@ -109,16 +110,16 @@ namespace Photon.Voice
                 FrameFlags flags = 0;
                 if (dataOffset > 3)
                 {
-                    flags = (FrameFlags)content[3];
+                    flags = (FrameFlags)content[sliceOffset + 3];
                 }
                 byte frNumber = (byte)evNumber;
                 if (dataOffset > 4)
                 {
-                    frNumber = content[4];
+                    frNumber = content[sliceOffset + 4];
                 }
                 if (dataOffset > 5)
                 {
-                    evNumber += (ushort)(content[5] << 8);
+                    evNumber += (ushort)(content[sliceOffset + 5] << 8);
                 }
                 FrameBuffer buffer;
                 if (slice != null)

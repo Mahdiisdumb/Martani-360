@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: d4d33f1d5b6ed3a40b8aa42e4effa267
+guid: 4135158b568bdec41b1294eb4393b85b
 DefaultImporter:
   externalObjects: {}
   userData: 
@@ -9,6 +9,6 @@ AssetOrigin:
   serializedVersion: 1
   productId: 130518
   packageName: Photon Voice 2
-  packageVersion: 2.64
+  packageVersion: 2.65
   assetPath: Assets/Photon/PhotonVoice-Documentation.pdf
-  uploadId: 1012102
+  uploadId: 1060776

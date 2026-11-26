@@ -158,6 +158,18 @@ namespace Photon.Voice.Unity.Demos.DemoVoiceUI
 
         private System.Func<IAudioDesc> toneInputFactory = () => new AudioUtil.ToneAudioReader<float>(null, 440, 48000, 2); // WebGL supports only Reader
 
+        void Awake()
+        {
+            #if ENABLE_INPUT_SYSTEM
+            var imOld = Object.FindFirstObjectByType<UnityEngine.EventSystems.StandaloneInputModule>();
+            if (imOld != null)
+            {
+                imOld.gameObject.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+                Destroy(imOld);
+            }
+            #endif
+        }
+
         private void Start()
         {
             this.connectAndJoin = this.GetComponent<ConnectAndJoin>();
