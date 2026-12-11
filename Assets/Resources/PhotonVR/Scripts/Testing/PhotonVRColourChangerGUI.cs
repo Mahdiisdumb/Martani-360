@@ -2,7 +2,7 @@
 using UnityEngine;
 using UnityEditor;
 
-using Photon.Pun;
+
 
 namespace Photon.VR.Testing
 {
@@ -11,7 +11,7 @@ namespace Photon.VR.Testing
     {
         public override void OnInspectorGUI()
         {
-            if (PhotonNetwork.InRoom)
+            if ((PhotonVRManager.Manager != null && PhotonVRManager.Manager.IsInRoom))
             {
                 PhotonVRColourChanger manager = (PhotonVRColourChanger)target;
                 base.OnInspectorGUI();

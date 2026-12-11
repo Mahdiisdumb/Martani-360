@@ -104,6 +104,11 @@ providers = {
 		priority = 200
 		defaultAction = null
 	}
+	asset_knowledge = {
+		active = true
+		priority = 99999
+		defaultAction = null
+	}
 }
 objectSelectors = {
 }

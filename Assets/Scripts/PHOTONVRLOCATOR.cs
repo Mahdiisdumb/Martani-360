@@ -19,7 +19,6 @@ public class PhotonVRRigBinder : MonoBehaviour
         }
 
         Debug.Log("PhotonVRManager found!");
-
         Debug.Log($"Head: {Head}");
         Debug.Log($"LeftHand: {LeftHand}");
         Debug.Log($"RightHand: {RightHand}");

@@ -8,10 +8,10 @@ public class ChangeCosmetic : MonoBehaviour
     public enum CosmeticType
     {
         Head,
-        Face,
         Body,
+        RightHand,
         LeftHand,
-        RightHand
+        PlayerModel
     }
 
     [Header("Cosmetic Settings")]
@@ -23,11 +23,7 @@ public class ChangeCosmetic : MonoBehaviour
         if (other.CompareTag("HandTag"))
         {
             Debug.Log($"[Codex] Triggered cosmetic change: Type={type}, Name={cosmeticName}");
-
-            // Disable other cosmetics of the same type
             DisableOtherCosmetics(type);
-
-            // Apply the new cosmetic
             PhotonVRManager.SetCosmetic(type.ToString(), cosmeticName);
             Debug.Log($"[Codex] Applied new cosmetic: {cosmeticName} to {type}");
         }
@@ -35,7 +31,6 @@ public class ChangeCosmetic : MonoBehaviour
 
     private void DisableOtherCosmetics(CosmeticType cosmeticType)
     {
-        // Find all active cosmetics in the scene
         ChangeCosmetic[] allCosmetics = FindObjectsOfType<ChangeCosmetic>();
 
         foreach (ChangeCosmetic cosmetic in allCosmetics)
@@ -43,7 +38,7 @@ public class ChangeCosmetic : MonoBehaviour
             if (cosmetic != this && cosmetic.type == cosmeticType)
             {
                 Debug.Log($"[Codex] Disabling cosmetic: {cosmetic.cosmeticName} of type {cosmeticType}");
-                PhotonVRManager.SetCosmetic(cosmeticType.ToString(), ""); // Assuming empty string disables
+                PhotonVRManager.SetCosmetic(cosmeticType.ToString(), "");
             }
         }
     }

@@ -6,7 +6,7 @@ EditorUserSettings:
   serializedVersion: 5
   m_ConfigSettings:
     About.LastSeenVersion:
-      value: 51010d
+      value: 510004
       flags: 0
     GraphicsSettingsInspector_UserSettings:
       value: 18134705175a055722080a3115371d4a0d55006876786860616b0471b8b56076b2fa7aabf7332f39350be139222b0d33c613190ed80a070e5354bf2c04f61c075cec168707
@@ -15,7 +15,7 @@ EditorUserSettings:
       value: 37434103
       flags: 0
     QuickInstaller_com.unity.purchasing_installRecorded:
-      value: 37434103
+      value: 2550581500
       flags: 0
     QuickInstaller_com.unity.services.levelplay_installRecorded:
       value: 2550581500
@@ -33,25 +33,25 @@ EditorUserSettings:
       value: 5552060303040c0b0f585d2713275a4442154b282f7c27657e714a31e7e26468
       flags: 0
     RecentlyUsedSceneGuid-3:
-      value: 06520254000c500b080b5a7244775e44424e192b2d707368282a4d62b0b8616d
-      flags: 0
-    RecentlyUsedSceneGuid-4:
       value: 5b055700540c0b0b085d0a7445730a44144e4879782922317f2d4b6be6b86639
       flags: 0
-    RecentlyUsedSceneGuid-5:
-      value: 535757515054585d090f582414705b44444f4a2c7a7a72367c2b4837e0b6316e
-      flags: 0
-    RecentlyUsedSceneGuid-6:
+    RecentlyUsedSceneGuid-4:
       value: 5a5757560101590a5d0c0e24427b5d44434e4c7a7b7a23677f2b4565b7b5353a
       flags: 0
-    RecentlyUsedSceneGuid-7:
-      value: 0005050056560c585d560d7012710e444f154f7b7b2c27327b2d1c60b6e36361
-      flags: 0
-    RecentlyUsedSceneGuid-8:
+    RecentlyUsedSceneGuid-5:
       value: 0701000251055a0a550d09271522094415154028797d77617d2f4d6bb0b96639
       flags: 0
-    RecentlyUsedSceneGuid-9:
+    RecentlyUsedSceneGuid-6:
       value: 05025505570c0f09550d0a7014720e44424f1a727a2b2533797e4960bbb36c60
+      flags: 0
+    RecentlyUsedSceneGuid-7:
+      value: 06520254000c500b080b5a7244775e44424e192b2d707368282a4d62b0b8616d
+      flags: 0
+    RecentlyUsedSceneGuid-8:
+      value: 0005050056560c585d560d7012710e444f154f7b7b2c27327b2d1c60b6e36361
+      flags: 0
+    RecentlyUsedSceneGuid-9:
+      value: 535757515054585d090f582414705b44444f4a2c7a7a72367c2b4837e0b6316e
       flags: 0
     StatusMenu.HasShown:
       value: 17434103

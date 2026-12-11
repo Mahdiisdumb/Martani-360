@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEditor;
 
-using Photon.Pun;
+
 
 namespace Photon.VR.Testing
 {
@@ -13,7 +13,7 @@ namespace Photon.VR.Testing
     {
         public override void OnInspectorGUI()
         {
-            if (PhotonNetwork.InRoom)
+            if ((PhotonVRManager.Manager != null && PhotonVRManager.Manager.IsInRoom))
             {
                 base.OnInspectorGUI();
                 PhotonVRCosmeticsChanger manager = (PhotonVRCosmeticsChanger)target;

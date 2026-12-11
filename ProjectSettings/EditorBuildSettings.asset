@@ -11,22 +11,22 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Main.unity
     guid: 0fc75a1fda4fd3d4282f624f1b5db6e6
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/LV1.unity
     guid: 9fc0d4010bbf28b4594072e72b8655ab
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Forsaken.unity
     guid: 5b03a6f1fb1f86a4f940104d89e71a11
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Echo.unity
     guid: d04d40318ceeea64cb8b55110f08292a
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Ruant.unity
     guid: 6c2ef1e0b61ecde44b3bc4a5387beb00
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/RTC.unity
     guid: dd85442b7d3a3f047ad9a1e3df419bcf
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Tributes.unity
     guid: f3ac29f28cf2d11448b86ccc47439388
   - enabled: 1

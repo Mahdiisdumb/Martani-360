@@ -6,6 +6,7 @@ public AudioSource audioSource;
 public float[] Ranges;
     void Update()
     {
-        audioSource.pitch = Random.Range(Ranges[0], Ranges[1]);
+        //I want this to go up and down not random
+        audioSource.pitch = Mathf.PingPong(Time.time, Ranges[1] - Ranges[0]) + Ranges[0];//pingpong
     }
 }

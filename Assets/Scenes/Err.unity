@@ -254,7 +254,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 0cc78de92d3c40440984f9cd7019d94e, type: 3}
   m_PlayOnAwake: 1
-  m_Volume: 0.464
+  m_Volume: 1
   m_Pitch: 1
   Loop: 1
   Mute: 0
@@ -367,8 +367,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   audioSource: {fileID: 195472394}
   Ranges:
-  - 1
-  - 0.95
+  - 1.5
+  - 0.85
 --- !u!1 &1200584893
 GameObject:
   m_ObjectHideFlags: 0

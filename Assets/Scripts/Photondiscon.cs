@@ -1,7 +1,6 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using Photon.Pun;
 using Photon.VR;
 using Photon.VR.Player;
 
@@ -11,53 +10,49 @@ public class PhotonVRDisconnector : MonoBehaviour
     [Tooltip("Leave blank to skip scene change")]
     [SerializeField] private string nextSceneName = "";
 
+    private bool isDisconnecting;
+
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("HandTag"))
-        {
-            Debug.Log("🜏 HANDMARK CONTACT — Disconnecting from PhotonVR...");
-            StartCoroutine(DisconnectAndTransition());
-        }
+        if (isDisconnecting || !other.CompareTag("HandTag"))
+            return;
+
+        isDisconnecting = true;
+        Debug.Log("HANDMARK CONTACT - Disconnecting from relay...");
+        StartCoroutine(DisconnectAndTransition());
     }
 
     private IEnumerator DisconnectAndTransition()
     {
-        // Disable syncing scripts
-        var player = FindObjectOfType<PhotonVRPlayer>();
-        if (player != null && player.photonView.IsMine)
+        PhotonVRManager manager = PhotonVRManager.Manager;
+
+        if (manager != null)
         {
-            player.enabled = false;
-            Debug.Log("PhotonVRPlayer disabled.");
+            PhotonVRPlayer player = manager.LocalPlayer;
+            if (player != null)
+            {
+                player.enabled = false;
+                Debug.Log("Local player synchronization disabled.");
+            }
+
+            manager.Head = null;
+            manager.LeftHand = null;
+            manager.RightHand = null;
+            Debug.Log("VR rig references cleared.");
+
+            manager.Disconnect();
+            Debug.Log("Relay connection closed.");
+        }
+        else
+        {
+            Debug.LogWarning("PhotonVRManager was not found.");
         }
 
-        // Clear manager references
-        if (PhotonVRManager.Manager != null)
-        {
-            PhotonVRManager.Manager.Head = null;
-            PhotonVRManager.Manager.LeftHand = null;
-            PhotonVRManager.Manager.RightHand = null;
-            Debug.Log("PhotonVRManager links nullified.");
-        }
+        yield return null;
 
-        // Leave room
-        if (PhotonNetwork.InRoom)
-        {
-            PhotonNetwork.LeaveRoom();
-            while (PhotonNetwork.InRoom)
-                yield return null;
-        }
-
-        // Disconnect fully
-        PhotonNetwork.Disconnect();
-        while (PhotonNetwork.IsConnected)
-            yield return null;
-
-        Debug.Log("🚪 PHOTON THREADS SEVERED");
-
-        // Scene change (optional)
         if (!string.IsNullOrEmpty(nextSceneName))
         {
-            Debug.Log($"🌌 Scene change: {nextSceneName}");
+            Debug.Log("Scene change: " + nextSceneName);
             SceneManager.LoadScene(nextSceneName);
         }
     }

@@ -1,427 +1,333 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-
+using UnityEngine.Networking;
 using Photon.VR.Player;
-using Photon.Pun;
-using Photon.Realtime;
-using Photon.Voice;
-using Photon.VR;
-
-using ExitGames.Client.Photon;
 using Photon.VR.Saving;
+using Photon.VR.Networking;
 
 namespace Photon.VR
 {
-    public class PhotonVRManager : MonoBehaviourPunCallbacks
+    public class PhotonVRManager : MonoBehaviour
     {
         public static PhotonVRManager Manager { get; private set; }
 
-        [Header("Photon")]
-        public string AppId;
-        public string VoiceAppId;
-        [Tooltip("Please read https://doc.photonengine.com/en-us/pun/current/connection-and-authentication/regions for more information")]
-        public string Region = "eu";
-
-        [Header("Player")]
+        [Header("Player rig")]
         public Transform Head;
         public Transform LeftHand;
         public Transform RightHand;
-        public Color Colour;
+        public Color Colour = Color.white;
         public Dictionary<string, string> Cosmetics { get; private set; } = new Dictionary<string, string>();
 
-        [Header("Networking")]
+        [Header("Relay")]
+        public string RelayUrl = "https://YOUR-RAILWAY-APP.up.railway.app";
         public string DefaultQueue = "Default";
         public int DefaultRoomLimit = 16;
+        public string GameVersion = "1";
 
-        [Header("Other")]
-        // This shuold always be true
-        [Tooltip("If the user shall connect when this object has awoken")]
+        [Header("Startup")]
         public bool ConnectOnAwake = true;
-        [Tooltip("If the user shall join a room when they connect")]
         public bool JoinRoomOnConnect = true;
+        public bool EnableVoiceChat = true;
 
-        [NonSerialized]
-        public PhotonVRPlayer LocalPlayer;
-
-        private RoomOptions options;
+        [NonSerialized] public PhotonVRPlayer LocalPlayer;
+        public PeerRoomTransport Transport { get; private set; }
+        public string CurrentRoom { get; private set; }
+        public bool IsInRoom => Transport != null && Transport.IsConnected;
+        public bool IsHost => Transport != null && Transport.IsHost;
+        public int PlayerCount => Transport == null ? 0 : Transport.PlayerCount;
 
         private ConnectionState State = ConnectionState.Disconnected;
+        private string roomId;
+        private string roomCode;
+        private string queueName;
+        private int roomLimit;
+        private float nextPoseSend;
+        private readonly Dictionary<string, PhotonVRPlayer> remotePlayers = new Dictionary<string, PhotonVRPlayer>();
+        private static readonly Dictionary<string, CustomNetworkTransform> trackedTransforms = new Dictionary<string, CustomNetworkTransform>();
+
+        [Serializable] private class RoomInfo { public string id; public string code; public string queue; public string version; public int players; public int maxPlayers; }
+        [Serializable] private class RoomList { public RoomInfo[] rooms; }
+
+        public static void RegisterTransform(CustomNetworkTransform netTransform)
+        {
+            if (netTransform != null)
+                trackedTransforms[netTransform.FullNetworkKey] = netTransform;
+        }
+
+        public static void UnregisterTransform(CustomNetworkTransform netTransform)
+        {
+            if (netTransform != null)
+                trackedTransforms.Remove(netTransform.FullNetworkKey);
+        }
 
         private void Start()
         {
-            if (Manager == null)
-                Manager = this;
-            else
+            if (Manager != null && Manager != this)
             {
-                Debug.LogError("There can't be multiple PhotonVRManagers in a scene");
-                Application.Quit();
+                Debug.LogError("Only one PhotonVRManager may exist.");
+                Destroy(gameObject);
+                return;
             }
-
+            Manager = this;
             DontDestroyOnLoad(gameObject);
-
-            if (ConnectOnAwake)
-                Connect();
 
             if (!string.IsNullOrEmpty(PlayerPrefs.GetString("Colour")))
                 Colour = JsonUtility.FromJson<Color>(PlayerPrefs.GetString("Colour"));
             if (!string.IsNullOrEmpty(PlayerPrefs.GetString("Cosmetics")))
                 Cosmetics = PhotonVRValueSaver.GetDictionary("Cosmetics");
 
+            if (EnableVoiceChat && CustomVoiceRecorder.Instance == null)
+            {
+                var voiceObj = new GameObject("CustomVoiceRecorder");
+                voiceObj.AddComponent<CustomVoiceRecorder>();
+            }
+
+            if (ConnectOnAwake) Connect();
         }
 
-#if UNITY_EDITOR
-        public void CheckDefaultValues()
+        private void Update()
         {
-            bool b = CheckForRig(this);
-            if (b)
+            if (Transport == null) return;
+
+            PeerRoomTransport.Received received;
+            while (Transport.TryReceive(out received))
             {
-                if (string.IsNullOrEmpty(AppId))
-                    AppId = PhotonNetwork.PhotonServerSettings.AppSettings.AppIdFusion;
+                HandlePacket(received.packet, received.peerId);
 
-                if (string.IsNullOrEmpty(VoiceAppId))
-                    VoiceAppId = PhotonNetwork.PhotonServerSettings.AppSettings.AppIdVoice;
+                if (Transport.IsHost && received.packet != null &&
+                    (received.packet.type == "pose" ||
+                     received.packet.type == "profile" ||
+                     received.packet.type == "transform" ||
+                     received.packet.type == "audio" ||
+                     received.packet.type == "peer_left"))
+                {
+                    Transport.Send(received.packet);
+                }
+            }
 
-                Debug.Log("Attempted to set default values");
+            if (Transport.IsConnected && LocalPlayer != null && Time.unscaledTime >= nextPoseSend)
+            {
+                nextPoseSend = Time.unscaledTime + 0.05f;
+                Transport.Send(LocalPlayer.BuildPosePacket());
             }
         }
 
-        private bool CheckForRig(PhotonVRManager manager)
-        {
-            GameObject[] objects = FindObjectsOfType<GameObject>();
-
-            bool b = false;
-
-            if (manager.Head == null)
-            {
-                b = true;
-                foreach (GameObject obj in objects)
-                {
-                    if (obj.name.Contains("Camera") || obj.name.Contains("Head"))
-                    {
-                        manager.Head = obj.transform;
-                        break;
-                    }
-                }
-            }
-
-            if (manager.LeftHand == null)
-            {
-                b = true;
-                foreach (GameObject obj in objects)
-                {
-                    if (obj.name.Contains("Left") && (obj.name.Contains("Hand") || obj.name.Contains("Controller")))
-                    {
-                        manager.LeftHand = obj.transform;
-                        break;
-                    }
-                }
-            }
-
-            if (manager.RightHand == null)
-            {
-                b = true;
-                foreach (GameObject obj in objects)
-                {
-                    if (obj.name.Contains("Right") && (obj.name.Contains("Hand") || obj.name.Contains("Controller")))
-                    {
-                        manager.RightHand = obj.transform;
-                        break;
-                    }
-                }
-            }
-
-            return b;
-        }
-#endif
-
-        /// <summary>
-        /// Connects to Photon using the specified AppId and VoiceAppId
-        /// </summary>
         public static bool Connect()
         {
-            if (string.IsNullOrEmpty(Manager.AppId) || string.IsNullOrEmpty(Manager.VoiceAppId))
-            {
-                Debug.LogError("Please input an app id");
-                return false;
-            }
-
-            PhotonNetwork.AuthValues = null;
-
-            Manager.State = ConnectionState.Connecting;
-            PhotonNetwork.PhotonServerSettings.AppSettings.AppIdRealtime = Manager.AppId;
-            PhotonNetwork.PhotonServerSettings.AppSettings.AppIdVoice = Manager.VoiceAppId;
-            PhotonNetwork.PhotonServerSettings.AppSettings.FixedRegion = Manager.Region;
-            PhotonNetwork.ConnectUsingSettings();
-            Debug.Log($"Connecting - AppId: {PhotonNetwork.PhotonServerSettings.AppSettings.AppIdRealtime} VoiceAppId: {PhotonNetwork.PhotonServerSettings.AppSettings.AppIdVoice}");
+            if (Manager == null) return false;
+            Manager.State = ConnectionState.Connected;
+            if (Manager.JoinRoomOnConnect) JoinRandomRoom(Manager.DefaultQueue, Manager.DefaultRoomLimit);
             return true;
         }
 
-        /// <summary>
-        /// Connects to Photon using the specified AppId and VoiceAppId with authentication
-        /// </summary>
-        public static bool ConnectAuthenticated(string username, string token)
-        {
-            if (string.IsNullOrEmpty(Manager.AppId) || string.IsNullOrEmpty(Manager.VoiceAppId))
-            {
-                Debug.LogError("Please input an app id");
-                return false;
-            }
-
-            AuthenticationValues authentication = new AuthenticationValues { AuthType = CustomAuthenticationType.Custom };
-            authentication.AddAuthParameter("username", username);
-            authentication.AddAuthParameter("token", token);
-            PhotonNetwork.AuthValues = authentication;
-
-
-            Manager.State = ConnectionState.Connecting;
-            PhotonNetwork.PhotonServerSettings.AppSettings.AppIdRealtime = Manager.AppId;
-            PhotonNetwork.PhotonServerSettings.AppSettings.AppIdVoice = Manager.VoiceAppId;
-            PhotonNetwork.PhotonServerSettings.AppSettings.FixedRegion = Manager.Region;
-            PhotonNetwork.ConnectUsingSettings();
-            Debug.Log($"Connecting - AppId: {PhotonNetwork.PhotonServerSettings.AppSettings.AppIdRealtime} VoiceAppId: {PhotonNetwork.PhotonServerSettings.AppSettings.AppIdVoice}");
-            return true;
-        }
-
-        /// <summary>
-        /// Disconnects from the Photon servers
-        /// </summary>
         public void Disconnect()
         {
-            PhotonNetwork.Disconnect();
-        }
-
-        /// <summary>
-        /// Changes Photon servers
-        /// </summary>
-        /// <param name=Id">The new AppId</param>
-        /// <param name="VoiceId">The new VoiceAppId</param>
-        public static void ChangeServers(string Id, string VoiceId)
-        {
-            PhotonNetwork.Disconnect();
-            Manager.AppId = Id;
-            Manager.VoiceAppId = VoiceId;
-            Connect();
-        }
-
-        /// <summary>
-        /// Changes Photon servers
-        /// </summary>
-        /// <param name=Id">The new AppId</param>
-        /// <param name="VoiceId">The new VoiceAppId</param>
-        public static void ChangeServersAuthenticated(string Id, string VoiceId, string username, string token)
-        {
-            PhotonNetwork.Disconnect();
-            Manager.AppId = Id;
-            Manager.VoiceAppId = VoiceId;
-            ConnectAuthenticated(username, token);
-        }
-
-        /// <summary>
-        /// Sets the Photon nickname to something
-        /// </summary>
-        /// <param name="Name">The string you want the Photon nickname to be</param>
-        public static void SetUsername(string Name)
-        {
-            PhotonNetwork.LocalPlayer.NickName = Name;
-            PlayerPrefs.SetString("Username", Name);
-
-            if (PhotonNetwork.InRoom)
-                if (Manager.LocalPlayer != null)
-                    Manager.LocalPlayer.RefreshPlayerValues();
-        }
-
-        /// <summary>
-        /// Sets the colour
-        /// </summary>
-        /// <param name="PlayerColour">The colour you want the player to be</param>
-        public static void SetColour(Color PlayerColour)
-        {
-            Manager.Colour = PlayerColour;
-            ExitGames.Client.Photon.Hashtable hash = PhotonNetwork.LocalPlayer.CustomProperties;
-            hash["Colour"] = JsonUtility.ToJson(PlayerColour);
-            PhotonNetwork.LocalPlayer.SetCustomProperties(hash);
-            PlayerPrefs.SetString("Colour", JsonUtility.ToJson(PlayerColour));
-
-            if (PhotonNetwork.InRoom)
-                if (Manager.LocalPlayer != null)
-                    Manager.LocalPlayer.RefreshPlayerValues();
-        }
-
-        /// <summary>
-        /// Sets the cosmetics
-        /// </summary>
-        /// <param name="PlayerCosmetics">The cosmetics you want to set</param>
-        public static void SetCosmetics(Dictionary<string, string> PlayerCosmetics)
-        {
-            Manager.Cosmetics = PlayerCosmetics;
-            ExitGames.Client.Photon.Hashtable hash = PhotonNetwork.LocalPlayer.CustomProperties;
-            hash["Cosmetics"] = Manager.Cosmetics;
-            PhotonNetwork.LocalPlayer.SetCustomProperties(hash);
-            PhotonVRValueSaver.SaveDictionary("Cosmetics", Manager.Cosmetics);
-
-            if (PhotonNetwork.InRoom)
-                if (Manager.LocalPlayer != null)
-                    Manager.LocalPlayer.RefreshPlayerValues();
-        }
-
-        /// <summary>
-        /// Sets a specefic cosmetic
-        /// </summary>
-        /// <param name="Type">The type of cosmetic you want to set</param>
-        public static void SetCosmetic(string Type, string CosmeticId)
-        {
-            Manager.Cosmetics[Type] = CosmeticId;
-            ExitGames.Client.Photon.Hashtable hash = PhotonNetwork.LocalPlayer.CustomProperties;
-            hash["Cosmetics"] = Manager.Cosmetics;
-            PhotonNetwork.LocalPlayer.SetCustomProperties(hash);
-            PhotonVRValueSaver.SaveDictionary("Cosmetics", Manager.Cosmetics);
-
-            if (PhotonNetwork.InRoom)
-                if (Manager.LocalPlayer != null)
-                    Manager.LocalPlayer.RefreshPlayerValues();
-        }
-
-        public override void OnConnectedToMaster()
-        {
-            State = ConnectionState.Connected;
-            Debug.Log("Connected");
-
-            PhotonNetwork.LocalPlayer.NickName = PlayerPrefs.GetString("Username");
-            PhotonNetwork.LocalPlayer.CustomProperties["Colour"] = JsonUtility.ToJson(Colour);
-            PhotonNetwork.LocalPlayer.CustomProperties["Cosmetics"] = Cosmetics;
-
-            if (JoinRoomOnConnect)
-                JoinRandomRoom(DefaultQueue, DefaultRoomLimit);
-        }
-
-        /// <summary>
-        /// Gets the connection state
-        /// </summary>
-        /// <returns>The current connection state</returns>
-        public static ConnectionState GetConnectionState()
-        {
-            return Manager.State;
-        }
-
-        /// <summary>
-        /// Switches scenes and joins a new room
-        /// </summary>
-        /// <param name="SceneIndex"></param>
-        /// <param name="MaxPlayers"></param>
-        public static void SwitchScenes(int SceneIndex, int MaxPlayers)
-        {
-            SceneManager.LoadScene(SceneIndex);
-            JoinRandomRoom(SceneIndex.ToString(), MaxPlayers);
-        }
-
-        /// <summary>
-        /// Switches scenes and joins a new room
-        /// </summary>
-        /// <param name="SceneIndex"></param>
-        public static void SwitchScenes(int SceneIndex)
-        {
-            SceneManager.LoadScene(SceneIndex);
-            JoinRandomRoom(SceneIndex.ToString(), Manager.DefaultRoomLimit);
-        }
-
-        /// <summary>
-        /// Joins a room
-        /// </summary>
-        public static void JoinRandomRoom(string Queue, int MaxPlayers) => _JoinRandomRoom(Queue, MaxPlayers);
-
-        /// <summary>
-        /// Joins a room
-        /// </summary>
-        public static void JoinRandomRoom(string Queue) => _JoinRandomRoom(Queue, Manager.DefaultRoomLimit);
-
-        private static void _JoinRandomRoom(string Queue, int MaxPlayers)
-        {
-            Manager.State = ConnectionState.JoiningRoom;
-            ExitGames.Client.Photon.Hashtable hastable = new ExitGames.Client.Photon.Hashtable();
-            hastable.Add("queue", Queue);
-            hastable.Add("version", Application.version);
-
-            RoomOptions roomOptions = new RoomOptions();
-            roomOptions.MaxPlayers = (byte)MaxPlayers;
-            roomOptions.IsVisible = true;
-            roomOptions.IsOpen = true;
-            roomOptions.CustomRoomProperties = hastable;
-            roomOptions.CustomRoomPropertiesForLobby = new string[] { "queue", "version" };
-            Manager.options = roomOptions;
-
-            PhotonNetwork.JoinRandomRoom(hastable, (byte)roomOptions.MaxPlayers, MatchmakingMode.RandomMatching, null, null, null);
-            Debug.Log($"Joining random with type {hastable["queue"]}");
-        }
-
-        /// <summary>
-        /// Joins a private room
-        /// </summary>
-        /// <param name="RoomId">The room code</param>
-        /// <param name="MaxPlayers">The maximum amount of players that can be in the room</param>
-        public static void JoinPrivateRoom(string RoomId, int MaxPlayers) => _JoinPrivateRoom(RoomId, MaxPlayers);
-
-        /// <summary>
-        /// Joins a private room
-        /// </summary>
-        /// <param name="RoomId">The room code</param>
-        /// <param name="MaxPlayers">The maximum amount of players that can be in the room</param>
-        public static void JoinPrivateRoom(string RoomId) => _JoinPrivateRoom(RoomId, Manager.DefaultRoomLimit);
-
-        public static void _JoinPrivateRoom(string RoomId, int MaxPlayers)
-        {
-            PhotonNetwork.JoinOrCreateRoom(RoomId, new RoomOptions()
-            {
-                IsVisible = false,
-                IsOpen = true,
-                MaxPlayers = (byte)MaxPlayers
-            }, null, null);
-            Debug.Log($"Joining a private room: {RoomId}");
-        }
-
-        public override void OnJoinedRoom()
-        {
-            Debug.Log("Joined a room");
-            State = ConnectionState.InRoom;
-        }
-
-        public override void OnDisconnected(DisconnectCause cause)
-        {
-            base.OnDisconnected(cause);
+            LeaveRoom();
             State = ConnectionState.Disconnected;
-            Debug.Log("Disconnected from server");
         }
 
-        public override void OnJoinRandomFailed(short returnCode, string message) => HandleJoinError();
-
-        private void HandleJoinError()
+        public static void SetUsername(string name)
         {
-            Debug.Log("Failed to join room - creating a new one");
-
-            string roomCode = CreateRoomCode();
-            Debug.Log($"Joining {roomCode}");
-            PhotonNetwork.CreateRoom(roomCode, options, null, null);
+            if (Manager == null) return;
+            PlayerPrefs.SetString("Username", name);
+            if (Manager.LocalPlayer != null)
+                Manager.LocalPlayer.SetProfile(name, Manager.Colour, Manager.Cosmetics);
         }
 
-        /// <summary>
-        /// Generates a random room code
-        /// </summary>
-        /// <returns>A room code</returns>
-        public string CreateRoomCode()
+        public static void SetColour(Color colour)
         {
-            return new System.Random().Next(99999).ToString();
+            if (Manager == null) return;
+            Manager.Colour = colour;
+            PlayerPrefs.SetString("Colour", JsonUtility.ToJson(colour));
+            if (Manager.LocalPlayer != null)
+                Manager.LocalPlayer.SetProfile(PlayerPrefs.GetString("Username", "Player"), colour, Manager.Cosmetics);
         }
+
+        public static void SetCosmetics(Dictionary<string, string> cosmetics)
+        {
+            if (Manager == null || cosmetics == null) return;
+            Manager.Cosmetics = new Dictionary<string, string>(cosmetics);
+            PhotonVRValueSaver.SaveDictionary("Cosmetics", Manager.Cosmetics);
+            if (Manager.LocalPlayer != null)
+                Manager.LocalPlayer.SetProfile(PlayerPrefs.GetString("Username", "Player"), Manager.Colour, Manager.Cosmetics);
+        }
+
+        public static void SetCosmetic(string type, string cosmeticId)
+        {
+            if (Manager == null) return;
+            Manager.Cosmetics[type] = cosmeticId;
+            SetCosmetics(Manager.Cosmetics);
+        }
+
+        public static ConnectionState GetConnectionState() => Manager == null ? ConnectionState.Disconnected : Manager.State;
+
+        public static void JoinRandomRoom(string queue, int maxPlayers)
+        {
+            if (Manager != null) Manager.StartCoroutine(Manager.FindRoom(queue, maxPlayers, null));
+        }
+        public static void JoinRandomRoom(string queue) => JoinRandomRoom(queue, Manager == null ? 16 : Manager.DefaultRoomLimit);
+        public static void JoinPrivateRoom(string code, int maxPlayers)
+        {
+            if (Manager != null) Manager.StartCoroutine(Manager.FindRoom(Manager.DefaultQueue, maxPlayers, code));
+        }
+        public static void JoinPrivateRoom(string code) => JoinPrivateRoom(code, Manager == null ? 16 : Manager.DefaultRoomLimit);
+
+        private IEnumerator FindRoom(string queue, int maxPlayers, string privateCode)
+        {
+            LeaveRoom();
+            State = ConnectionState.JoiningRoom;
+            queueName = string.IsNullOrEmpty(queue) ? DefaultQueue : queue;
+            roomLimit = Mathf.Clamp(maxPlayers, 2, 64);
+
+            string url = RelayUrl.TrimEnd('/') + "/rooms?queue=" + UnityWebRequest.EscapeURL(queueName) + "&version=" + UnityWebRequest.EscapeURL(GameVersion);
+            if (!string.IsNullOrEmpty(privateCode)) url += "&code=" + UnityWebRequest.EscapeURL(privateCode);
+
+            bool foundRoom = false;
+            using (UnityWebRequest request = UnityWebRequest.Get(url))
+            {
+                request.timeout = 8;
+                yield return request.SendWebRequest();
+                if (request.result == UnityWebRequest.Result.Success)
+                {
+                    RoomList list = JsonUtility.FromJson<RoomList>(request.downloadHandler.text);
+                    if (list != null && list.rooms != null)
+                    {
+                        foreach (RoomInfo room in list.rooms)
+                        {
+                            if (room.players >= room.maxPlayers) continue;
+                            Transport = new PeerRoomTransport();
+                            Task joinTask = Transport.JoinHost(RelayUrl, room.id);
+                            while (!joinTask.IsCompleted && !Transport.HasFailed) yield return null;
+                            if (joinTask.IsFaulted || Transport.HasFailed || !Transport.IsConnected)
+                            {
+                                Debug.LogWarning("Could not join room " + room.id + ": " + Transport.FailureReason);
+                                Transport.Dispose();
+                                Transport = null;
+                                continue;
+                            }
+                            roomId = room.id;
+                            roomCode = room.code;
+                            CurrentRoom = room.code;
+                            foundRoom = true;
+                            State = ConnectionState.InRoom;
+                            break;
+                        }
+                    }
+                }
+                else
+                {
+                    Debug.LogWarning("Room list unavailable: " + request.error);
+                }
+            }
+
+            if (!foundRoom)
+            {
+                if (!StartOwnRoom(privateCode)) yield break;
+                Task hostTask = Transport.StartHost(RelayUrl, roomId, queueName, GameVersion, roomCode, roomLimit, !string.IsNullOrEmpty(privateCode));
+                while (!hostTask.IsCompleted && !Transport.HasFailed) yield return null;
+                if (hostTask.IsFaulted || Transport.HasFailed || !Transport.IsConnected)
+                {
+                    Debug.LogError("Could not create hosted room: " + Transport.FailureReason);
+                    LeaveRoom();
+                    State = ConnectionState.Disconnected;
+                    yield break;
+                }
+                State = ConnectionState.InRoom;
+            }
+        }
+
+        private bool StartOwnRoom(string requestedCode)
+        {
+            Transport = new PeerRoomTransport();
+            roomId = Guid.NewGuid().ToString("N");
+            roomCode = string.IsNullOrEmpty(requestedCode) ? CreateRoomCode() : requestedCode;
+            CurrentRoom = roomCode;
+            return true;
+        }
+
+        private void HandlePacket(PeerRoomTransport.Packet packet, string peerId)
+        {
+            if (packet == null) return;
+
+            if (packet.type == "host_left")
+            {
+                LeaveRoom();
+                State = ConnectionState.Disconnected;
+                return;
+            }
+
+            if (packet.type == "peer_left")
+            {
+                if (remotePlayers.TryGetValue(packet.id, out PhotonVRPlayer oldPlayer))
+                {
+                    if (oldPlayer != null) Destroy(oldPlayer.gameObject);
+                    remotePlayers.Remove(packet.id);
+                }
+                return;
+            }
+
+            if (packet.type == "transform")
+            {
+                if (!string.IsNullOrEmpty(packet.objectId) && trackedTransforms.TryGetValue(packet.objectId, out CustomNetworkTransform netT))
+                    netT.ApplySnapshot(packet);
+                return;
+            }
+
+            if (packet.type != "pose" && packet.type != "profile" && packet.type != "audio") return;
+            if (Transport != null && packet.id == Transport.LocalId) return;
+
+            if (!remotePlayers.TryGetValue(packet.id, out PhotonVRPlayer player) || player == null)
+            {
+                GameObject prefab = Resources.Load<GameObject>("PhotonVR/Player");
+                if (prefab == null)
+                {
+                    Debug.LogError("Missing Resources/PhotonVR/Player prefab.");
+                    return;
+                }
+                GameObject instance = Instantiate(prefab);
+                player = instance.GetComponent<PhotonVRPlayer>();
+                player.SetRemote(packet.id);
+                remotePlayers[packet.id] = player;
+            }
+
+            if (packet.type == "audio")
+            {
+                player.ApplyAudioPacket(packet);
+            }
+            else
+            {
+                player.ApplyPacket(packet);
+            }
+        }
+
+        public void LeaveRoom()
+        {
+            if (Transport != null) Transport.Dispose();
+            Transport = null;
+            foreach (PhotonVRPlayer player in remotePlayers.Values)
+                if (player != null) Destroy(player.gameObject);
+            remotePlayers.Clear();
+            CurrentRoom = null;
+            roomId = null;
+            roomCode = null;
+            if (LocalPlayer != null)
+            {
+                Destroy(LocalPlayer.gameObject);
+                LocalPlayer = null;
+            }
+            State = ConnectionState.Connected;
+        }
+
+        private string CreateRoomCode() => UnityEngine.Random.Range(10000, 99999).ToString();
+        public static void SwitchScenes(int sceneIndex, int maxPlayers) { SceneManager.LoadScene(sceneIndex); JoinRandomRoom(sceneIndex.ToString(), maxPlayers); }
+        public static void SwitchScenes(int sceneIndex) { SceneManager.LoadScene(sceneIndex); JoinRandomRoom(sceneIndex.ToString(), Manager.DefaultRoomLimit); }
+        private void OnApplicationQuit() { if (Transport != null) Transport.Dispose(); }
+        private void OnDestroy() { if (Manager == this) Manager = null; if (Transport != null) Transport.Dispose(); }
     }
 
-    public enum ConnectionState
-    {
-        Disconnected,
-        Connecting,
-        Connected,
-        JoiningRoom,
-        InRoom
-    }
+    public enum ConnectionState { Disconnected, Connecting, Connected, JoiningRoom, InRoom }
 }

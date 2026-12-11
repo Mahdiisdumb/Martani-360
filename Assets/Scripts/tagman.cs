@@ -1,17 +1,14 @@
 using UnityEngine;
-using Photon.Pun;
 using System.Collections;
 using Photon.VR;
 
 namespace taging
 {
-    [RequireComponent(typeof(PhotonView))]
-    public class TagManager : MonoBehaviourPun
+    public class TagManager : MonoBehaviour
     {
         public static TagManager Instance;
 
-        private PhotonView view;
-        private int currentTaggerActorNumber = -1;
+        private string currentTaggerActorId = "";
         private bool canTag = true;
         private bool isActive = true;
         private const string tagableLayerName = "Tagable";
@@ -19,21 +16,21 @@ namespace taging
         private Coroutine colorMaintainLoop;
         private bool isLocalPlayerTagger = false;
 
-        // Add this reference (assign in inspector or via code)
         public ColorScript colorScript;
 
-        [System.Obsolete]
         private void Awake()
         {
             if (Instance == null) Instance = this;
             else Destroy(gameObject);
 
-            view = GetComponent<PhotonView>();
-            if (view == null) Debug.LogError("🚨 TagManager missing PhotonView component.");
-
-            // Try to auto-find if not set in inspector
             if (colorScript == null)
                 colorScript = FindObjectOfType<ColorScript>();
+        }
+
+        private void OnEnable()
+        {
+            isActive = true;
+            RelayGameEvents.OnRpcReceived += HandleRpc;
         }
 
         private void Start()
@@ -43,23 +40,21 @@ namespace taging
 
         private IEnumerator InitializeTaggerRoutine()
         {
-            yield return new WaitForSeconds(1f); // Prevent race conditions during scene startup
+            yield return new WaitForSeconds(1f);
 
-            if (PhotonNetwork.IsMasterClient && isActive && PhotonNetwork.InRoom)
+            if ((!RelayGameEvents.IsInRelayRoom || RelayGameEvents.IsRelayHost) && isActive)
             {
-                Photon.Realtime.Player firstPlayer = PhotonNetwork.PlayerList[0];
-                int taggerActorNumber = firstPlayer.ActorNumber;
-
-                view.RPC("SetTagger", RpcTarget.AllBuffered, taggerActorNumber);
-                Debug.Log($"🟥 First player tagged on join — ActorNumber: {taggerActorNumber}");
+                string firstTaggerId = RelayGameEvents.LocalActorId;
+                RelayGameEvents.SendRpc("TagSystem", "SetTagger", firstTaggerId);
+                Debug.Log($"First player tagged on join — ActorId: {firstTaggerId}");
             }
         }
 
-        [System.Obsolete]
         private void OnDisable()
         {
             isActive = false;
             canTag = false;
+            RelayGameEvents.OnRpcReceived -= HandleRpc;
 
             foreach (var player in FindObjectsOfType<TaggablePlayer>())
             {
@@ -68,30 +63,36 @@ namespace taging
 
             if (colorMaintainLoop != null) StopCoroutine(colorMaintainLoop);
 
-            // Use ColorScript instead of PhotonVRManager
             if (colorScript != null)
             {
                 colorScript.Red = 1f;
                 colorScript.Green = 1f;
                 colorScript.Blue = 1f;
-                Debug.Log("🕊️ TagManager disabled — player color reset to white.");
+                Debug.Log("TagManager disabled — player color reset to white.");
             }
         }
 
-        [PunRPC]
-        [System.Obsolete]
-        public void SetTagger(int actorNumber)
+        private void HandleRpc(string method, string senderId, RelayRpcPayload payload)
+        {
+            if (method == "SetTagger" && payload != null && payload.targetKey == "TagSystem")
+            {
+                SetTagger(payload.arg0);
+            }
+        }
+
+        public void SetTagger(string actorId)
         {
             if (!isActive) return;
 
-            currentTaggerActorNumber = actorNumber;
+            currentTaggerActorId = actorId;
+            string localId = RelayGameEvents.LocalActorId;
 
             foreach (var player in FindObjectsOfType<TaggablePlayer>())
             {
-                bool isTagger = player.photonView.Owner.ActorNumber == actorNumber;
+                bool isTagger = player.OwnerActorId == actorId;
                 player.SetTagger(isTagger);
 
-                if (player.photonView.IsMine)
+                if (player.IsLocalPlayer)
                 {
                     isLocalPlayerTagger = isTagger;
 
@@ -100,6 +101,7 @@ namespace taging
                 }
             }
 
+            isLocalPlayerTagger = (!string.IsNullOrEmpty(localId) && localId == actorId);
             canTag = true;
         }
 
@@ -122,7 +124,7 @@ namespace taging
                         colorScript.Blue = 0f;
                     }
                 }
-                yield return new WaitForSeconds(1f); // Repeat to reassert color
+                yield return new WaitForSeconds(1f);
             }
         }
 
@@ -130,10 +132,11 @@ namespace taging
         {
             if (!isActive || !canTag || target.layer != LayerMask.NameToLayer(tagableLayerName)) return;
 
-            PhotonView targetView = target.GetComponent<PhotonView>();
-            if (targetView == null || targetView.Owner.ActorNumber == currentTaggerActorNumber) return;
+            TaggablePlayer targetPlayer = target.GetComponentInParent<TaggablePlayer>();
+            if (targetPlayer == null || string.IsNullOrEmpty(targetPlayer.OwnerActorId) || targetPlayer.OwnerActorId == currentTaggerActorId)
+                return;
 
-            view.RPC("SetTagger", RpcTarget.AllBuffered, targetView.Owner.ActorNumber);
+            RelayGameEvents.SendRpc("TagSystem", "SetTagger", targetPlayer.OwnerActorId);
             StartCoroutine(TagCooldown());
         }
 

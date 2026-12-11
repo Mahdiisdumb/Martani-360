@@ -1,18 +1,18 @@
 {
   "dependencies": {
     "com.autodesk.fbx": {
-      "version": "5.1.3",
+      "version": "5.1.5",
       "depth": 1,
       "source": "registry",
       "dependencies": {},
       "url": "https://packages.unity.com"
     },
     "com.meta.xr.mrutilitykit": {
-      "version": "209.0.0",
+      "version": "210.0.0",
       "depth": 1,
       "source": "registry",
       "dependencies": {
-        "com.meta.xr.sdk.core": "209.0.0",
+        "com.meta.xr.sdk.core": "210.0.0",
         "com.unity.textmeshpro": "3.0.6",
         "com.unity.ai.navigation": "1.1.4",
         "com.unity.nuget.newtonsoft-json": "3.0.2"
@@ -20,18 +20,18 @@
       "url": "https://packages.unity.com"
     },
     "com.meta.xr.sdk.all": {
-      "version": "209.0.0",
+      "version": "210.0.0",
       "depth": 0,
       "source": "registry",
       "dependencies": {
-        "com.meta.xr.sdk.core": "209.0.0",
+        "com.meta.xr.sdk.core": "210.0.0",
         "com.meta.xr.sdk.audio": "209.0.0",
         "com.meta.xr.sdk.voice": "85.0.1",
-        "com.meta.xr.sdk.haptics": "209.0.0",
-        "com.meta.xr.mrutilitykit": "209.0.0",
-        "com.meta.xr.sdk.platform": "209.0.0",
-        "com.meta.xr.sdk.interaction": "209.0.0",
-        "com.meta.xr.sdk.interaction.ovr": "209.0.0"
+        "com.meta.xr.sdk.haptics": "210.0.0",
+        "com.meta.xr.mrutilitykit": "210.0.0",
+        "com.meta.xr.sdk.platform": "210.0.0",
+        "com.meta.xr.sdk.interaction": "210.0.0",
+        "com.meta.xr.sdk.interaction.ovr": "210.0.0"
       },
       "url": "https://packages.unity.com"
     },
@@ -43,7 +43,7 @@
       "url": "https://packages.unity.com"
     },
     "com.meta.xr.sdk.core": {
-      "version": "209.0.0",
+      "version": "210.0.0",
       "depth": 1,
       "source": "registry",
       "dependencies": {
@@ -58,16 +58,16 @@
       "url": "https://packages.unity.com"
     },
     "com.meta.xr.sdk.haptics": {
-      "version": "209.0.0",
+      "version": "210.0.0",
       "depth": 1,
       "source": "registry",
       "dependencies": {
-        "com.meta.xr.sdk.core": "209.0.0"
+        "com.meta.xr.sdk.core": "210.0.0"
       },
       "url": "https://packages.unity.com"
     },
     "com.meta.xr.sdk.interaction": {
-      "version": "209.0.0",
+      "version": "210.0.0",
       "depth": 1,
       "source": "registry",
       "dependencies": {
@@ -77,17 +77,17 @@
       "url": "https://packages.unity.com"
     },
     "com.meta.xr.sdk.interaction.ovr": {
-      "version": "209.0.0",
+      "version": "210.0.0",
       "depth": 1,
       "source": "registry",
       "dependencies": {
-        "com.meta.xr.sdk.core": "209.0.0",
-        "com.meta.xr.sdk.interaction": "209.0.0"
+        "com.meta.xr.sdk.core": "210.0.0",
+        "com.meta.xr.sdk.interaction": "210.0.0"
       },
       "url": "https://packages.unity.com"
     },
     "com.meta.xr.sdk.platform": {
-      "version": "209.0.0",
+      "version": "210.0.0",
       "depth": 1,
       "source": "registry",
       "dependencies": {
@@ -119,18 +119,35 @@
         "com.unity.modules.uielements": "1.0.0"
       }
     },
-    "com.unity.ads": {
-      "version": "4.19.0",
+    "com.unity.ai.assistant": {
+      "version": "2.23.0-pre.1",
       "depth": 0,
       "source": "registry",
       "dependencies": {
-        "com.unity.ugui": "1.0.0",
-        "com.unity.modules.androidjni": "1.0.0"
+        "com.unity.2d.sprite": "1.0.0",
+        "com.unity.mathematics": "1.3.2",
+        "com.unity.nuget.mono-cecil": "1.11.5",
+        "com.unity.modules.uielements": "1.0.0",
+        "com.unity.nuget.newtonsoft-json": "3.2.1",
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      },
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.ai.inference": {
+      "version": "2.6.1",
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.burst": "1.8.17",
+        "com.unity.dt.app-ui": "1.3.6",
+        "com.unity.collections": "2.4.3",
+        "com.unity.nuget.newtonsoft-json": "3.2.1",
+        "com.unity.modules.imageconversion": "1.0.0"
       },
       "url": "https://packages.unity.com"
     },
     "com.unity.ai.navigation": {
-      "version": "2.0.16",
+      "version": "2.0.17",
       "depth": 0,
       "source": "registry",
       "dependencies": {
@@ -182,7 +199,7 @@
     },
     "com.unity.collections": {
       "version": "6.6.0",
-      "depth": 2,
+      "depth": 1,
       "source": "builtin",
       "dependencies": {
         "com.unity.burst": "1.8.25",
@@ -190,6 +207,18 @@
         "com.unity.test-framework": "1.4.6",
         "com.unity.test-framework.performance": "3.2.0"
       }
+    },
+    "com.unity.dt.app-ui": {
+      "version": "2.3.1",
+      "depth": 1,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.androidjni": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0",
+        "com.unity.modules.screencapture": "1.0.0"
+      },
+      "url": "https://packages.unity.com"
     },
     "com.unity.editorcoroutines": {
       "version": "6.6.0",
@@ -209,7 +238,7 @@
       "source": "builtin",
       "dependencies": {
         "com.unity.ide.visualstudio": "2.0.27",
-        "com.unity.ide.rider": "3.1.0",
+        "com.unity.ide.rider": "3.1.2",
         "com.unity.editorcoroutines": "6.6.0",
         "com.unity.performance.profile-analyzer": "1.4.2",
         "com.unity.test-framework": "1.8.0",
@@ -217,11 +246,11 @@
       }
     },
     "com.unity.formats.fbx": {
-      "version": "5.1.6",
+      "version": "5.1.7",
       "depth": 0,
       "source": "registry",
       "dependencies": {
-        "com.autodesk.fbx": "5.1.3",
+        "com.autodesk.fbx": "5.1.5",
         "com.unity.timeline": "1.7.1"
       },
       "url": "https://packages.unity.com"
@@ -233,8 +262,8 @@
       "dependencies": {}
     },
     "com.unity.ide.rider": {
-      "version": "3.1.0",
-      "depth": 0,
+      "version": "3.1.2",
+      "depth": 1,
       "source": "registry",
       "dependencies": {},
       "url": "https://packages.unity.com"
@@ -280,7 +309,7 @@
     },
     "com.unity.nuget.mono-cecil": {
       "version": "1.11.6",
-      "depth": 3,
+      "depth": 1,
       "source": "registry",
       "dependencies": {},
       "url": "https://packages.unity.com"
@@ -326,19 +355,6 @@
       "depth": 2,
       "source": "registry",
       "dependencies": {},
-      "url": "https://packages.unity.com"
-    },
-    "com.unity.purchasing": {
-      "version": "5.2.1",
-      "depth": 0,
-      "source": "registry",
-      "dependencies": {
-        "com.unity.ugui": "1.0.0",
-        "com.unity.services.core": "1.14.0",
-        "com.unity.modules.androidjni": "1.0.0",
-        "com.unity.modules.jsonserialize": "1.0.0",
-        "com.unity.modules.unitywebrequest": "1.0.0"
-      },
       "url": "https://packages.unity.com"
     },
     "com.unity.render-pipelines.core": {
@@ -390,7 +406,7 @@
     },
     "com.unity.services.core": {
       "version": "1.18.0",
-      "depth": 1,
+      "depth": 2,
       "source": "registry",
       "dependencies": {
         "com.unity.modules.androidjni": "1.0.0",
@@ -439,7 +455,7 @@
     },
     "com.unity.test-framework.performance": {
       "version": "6.6.0",
-      "depth": 3,
+      "depth": 2,
       "source": "builtin",
       "dependencies": {
         "com.unity.test-framework": "1.1.33",

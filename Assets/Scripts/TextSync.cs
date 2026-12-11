@@ -1,28 +1,41 @@
 using UnityEngine;
-using Photon.Pun;
 using TMPro;
+using Photon.VR;
 
-public class NetworkedTextDisplay : Photon.Pun.MonoBehaviourPunCallbacks
+public class NetworkedTextDisplay : MonoBehaviour
 {
-    [SerializeField] private TMP_Text tmpText3D; // TextMeshPro compnoent in 3D
+    [SerializeField] private TMP_Text tmpText3D;
+    [SerializeField] private string syncKey = "TextDisplay_01";
 
     private string currentMessage;
 
-    /// <summary>Call this locally to update and broadcast text.</summary>
-    public void SetText(string newText)
+    private void OnEnable()
     {
-        if (photonView.IsMine)
-        {
-            currentMessage = newText;
-            tmpText3D.text = newText;
-            photonView.RPC("SyncText", RpcTarget.Others, newText);
-        }
+        RelayGameEvents.OnRpcReceived += HandleRpc;
     }
 
-    [PunRPC]
-    private void SyncText(string newText)
+    private void OnDisable()
+    {
+        RelayGameEvents.OnRpcReceived -= HandleRpc;
+    }
+
+    public void SetText(string newText)
     {
         currentMessage = newText;
-        tmpText3D.text = newText;
+        if (tmpText3D != null)
+            tmpText3D.text = newText;
+
+        RelayGameEvents.SendRpc(syncKey, "SyncText", newText);
+    }
+
+    private void HandleRpc(string method, string senderId, RelayRpcPayload payload)
+    {
+        if (method != "SyncText" || payload == null) return;
+        if (payload.targetKey != syncKey) return;
+        if (senderId == RelayGameEvents.LocalActorId) return;
+
+        currentMessage = payload.arg0;
+        if (tmpText3D != null)
+            tmpText3D.text = payload.arg0;
     }
 }

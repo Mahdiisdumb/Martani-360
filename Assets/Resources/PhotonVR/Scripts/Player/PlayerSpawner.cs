@@ -1,75 +1,32 @@
 using UnityEngine;
-using Photon.Pun;
-using Photon.Realtime;
 
 namespace Photon.VR.Player
 {
-    public class PlayerSpawner : MonoBehaviourPunCallbacks
+    public class PlayerSpawner : MonoBehaviour
     {
-        [Tooltip("The location of the player prefab")]
+        [Tooltip("Resources path of the player prefab")]
         public string PrefabLocation = "PhotonVR/Player";
+        private GameObject playerObject;
+        private bool spawned;
 
-        private GameObject playerTemp;
+        private void Awake() { DontDestroyOnLoad(gameObject); }
 
-        private void Awake()
+        private void Update()
         {
-            DontDestroyOnLoad(gameObject);
+            if (playerObject == null) spawned = false;
+            if (spawned || PhotonVRManager.Manager == null || !PhotonVRManager.Manager.IsInRoom) return;
+            if (string.IsNullOrEmpty(PhotonVRManager.Manager.Transport.LocalId)) return;
+            GameObject prefab = Resources.Load<GameObject>(PrefabLocation);
+            if (prefab == null) { Debug.LogError("Player prefab not found at Resources/" + PrefabLocation + ".prefab"); spawned = true; return; }
+            playerObject = Instantiate(prefab, Vector3.zero, Quaternion.identity);
+            PhotonVRPlayer player = playerObject.GetComponent<PhotonVRPlayer>();
+            if (player != null) player.SetRemote(PhotonVRManager.Manager.Transport.LocalId);
+            spawned = true;
         }
 
-        public override void OnJoinedRoom()
+        private void OnDestroy()
         {
-            if (!string.IsNullOrEmpty(PrefabLocation))
-            {
-                try
-                {
-                    playerTemp = PhotonNetwork.Instantiate(PrefabLocation, Vector3.zero, Quaternion.identity);
-                    if (playerTemp != null)
-                    {
-                        Debug.Log("✅ Player instantiated: " + playerTemp.name);
-                    }
-                    else
-                    {
-                        Debug.LogWarning("⚠️ Photon instantiated player was null.");
-                    }
-                }
-                catch (System.Exception ex)
-                {
-                    Debug.LogError("❌ Failed to instantiate player: " + ex.Message);
-                }
-            }
-            else
-            {
-                Debug.LogError("PrefabLocation is empty. Cannot spawn player.");
-            }
-        }
-
-        public override void OnLeftRoom()
-        {
-            if (playerTemp != null)
-            {
-                if (PhotonNetwork.IsConnectedAndReady)
-                {
-                    try
-                    {
-                        PhotonNetwork.Destroy(playerTemp);
-                        Debug.Log("✅ playerTemp destroyed safely on leave.");
-                    }
-                    catch (System.Exception ex)
-                    {
-                        Debug.LogError("❌ Error destroying playerTemp: " + ex.Message);
-                    }
-                }
-                else
-                {
-                    Debug.LogWarning("⚠️ Photon not ready. Skipping destroy.");
-                }
-
-                playerTemp = null; // Clean reference
-            }
-            else
-            {
-                Debug.Log("ℹ️ playerTemp was already null when leaving room.");
-            }
+            if (playerObject != null) Destroy(playerObject);
         }
     }
 }

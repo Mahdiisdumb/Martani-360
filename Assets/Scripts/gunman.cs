@@ -1,17 +1,16 @@
 using UnityEngine;
-using Photon.Pun;
 using Photon.VR;
 using UnityEngine.SceneManagement;
 
-[RequireComponent(typeof(PhotonView))]
-public class GunManager : MonoBehaviourPun
+public class GunManager : MonoBehaviour
 {
     public GameObject gunPrefab;
-    public int allowedSceneIndex = 3; // Only activate in this scene
+    public int allowedSceneIndex = 3;
+    public bool isLocalOwner = true;
 
     private void Start()
     {
-        if (!photonView.IsMine) return;
+        if (!isLocalOwner) return;
 
         if (SceneManager.GetActiveScene().buildIndex == allowedSceneIndex)
         {
@@ -19,7 +18,7 @@ public class GunManager : MonoBehaviourPun
         }
         else
         {
-            Debug.Log("🔒 GunManager disabled in this scene.");
+            Debug.Log("GunManager disabled in this scene.");
             enabled = false;
         }
     }
@@ -29,7 +28,7 @@ public class GunManager : MonoBehaviourPun
         Transform rightHand = PhotonVRManager.Manager?.RightHand;
         if (rightHand == null)
         {
-            Debug.LogError("🛑 RightHand reference missing in PhotonVRManager.");
+            Debug.LogError("RightHand reference missing in PhotonVRManager.");
             return;
         }
 
@@ -37,6 +36,10 @@ public class GunManager : MonoBehaviourPun
         gunInstance.transform.localPosition = Vector3.zero;
         gunInstance.transform.localRotation = Quaternion.identity;
 
-        Debug.Log("🔫 Gun prefab attached to right hand.");
+        var gunScript = gunInstance.GetComponent<GunScript>();
+        if (gunScript != null)
+            gunScript.SetOwnership(true);
+
+        Debug.Log("Gun prefab attached to right hand.");
     }
 }
