@@ -109,6 +109,31 @@ providers = {
 		priority = 99999
 		defaultAction = null
 	}
+	shadow2dmaterial = {
+		active = true
+		priority = 100
+		defaultAction = null
+	}
+	light2dmaterial = {
+		active = true
+		priority = 100
+		defaultAction = null
+	}
+	"project-auditor-descriptors" = {
+		active = true
+		priority = 100
+		defaultAction = null
+	}
+	"toolbar-favorites" = {
+		active = true
+		priority = 100
+		defaultAction = null
+	}
+	"toolbar-elements" = {
+		active = true
+		priority = 100
+		defaultAction = null
+	}
 }
 objectSelectors = {
 }
