@@ -2,22 +2,24 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using Photon.VR;
-
-public class ColorScript : MonoBehaviour
+namespace ColorScript
 {
-    public float Red;
-    public float Blue;
-    public float Green;
-    float TrueRed;
-    float TrueBlue;
-    float TrueGreen;
-
-    void Update()
+    public class ColorScript : MonoBehaviour
     {
-        TrueRed = Red / 10f;
-        TrueBlue = Blue / 10f;
-        TrueGreen = Green / 10f;
-        Color myColour = new Color(TrueRed, TrueGreen, TrueBlue);
-        PhotonVRManager.SetColour(myColour);
+        public float Red;
+        public float Blue;
+        public float Green;
+        float TrueRed;
+        float TrueBlue;
+        float TrueGreen;
+
+        void Update()
+        {
+            TrueRed = Red / 10f;
+            TrueBlue = Blue / 10f;
+            TrueGreen = Green / 10f;
+            Color myColour = new Color(TrueRed, TrueGreen, TrueBlue);
+            PhotonVRManager.SetColour(myColour);
+        }
     }
 }

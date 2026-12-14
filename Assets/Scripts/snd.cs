@@ -1,21 +1,111 @@
+
+using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Runtime.InteropServices;
 using UnityEngine;
 using TMPro;
 
 public class SoundTestManager : MonoBehaviour
 {
-    [Header("Audio List (fill this in inspector)")]
-    public List<AudioClip> clips = new List<AudioClip>();
+    public enum SoundType
+    {
+        Audio,
+        MIDI,
+        VGM
+    }
+
+    [Serializable]
+    public class SoundEntry
+    {
+        public SoundType type;
+
+        [Header("Audio")]
+        public AudioClip audioClip;
+
+        [Header("MIDI")]
+        public TextAsset midiFile;
+
+        [Header("VGM")]
+        public string vgmPath;
+    }
+
+    [Header("Playlist")]
+    public List<SoundEntry> sounds = new List<SoundEntry>();
+
+    [Header("MIDI SoundFont")]
+    public TextAsset soundFont;
+
+    [Header("UI")]
     public TextMeshProUGUI label;
     public TextMeshProUGUI label2;
 
+    [Header("MIDI Player")]
+    public UnityMidiSoundFontPlayer midiPlayer;
+
+    [DllImport("VGMPlayUnity", CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr VGM_Create(uint sampleRate);
+
+    [DllImport("VGMPlayUnity", CallingConvention = CallingConvention.Cdecl)]
+    private static extern void VGM_Destroy(IntPtr handle);
+
+    [DllImport("VGMPlayUnity", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int VGM_Load(IntPtr handle, byte[] data, uint size);
+
+    [DllImport("VGMPlayUnity", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int VGM_Play(IntPtr handle);
+
+    [DllImport("VGMPlayUnity", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int VGM_Stop(IntPtr handle);
+
+    [DllImport("VGMPlayUnity", CallingConvention = CallingConvention.Cdecl)]
+    private static extern uint VGM_Render(
+        IntPtr handle,
+        [Out] float[] output,
+        uint frameCount
+    );
+
     private List<string> labels = new List<string>();
+
     private AudioSource source;
+
+    private IntPtr vgmHandle = IntPtr.Zero;
+    private AudioClip vgmStreamClip;
+
+    private readonly object vgmLock = new object();
+
+    private bool vgmActive;
     private int index = 0;
 
     void Awake()
     {
         source = gameObject.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+
+        if (midiPlayer == null)
+            midiPlayer = GetComponent<UnityMidiSoundFontPlayer>();
+
+        if (midiPlayer == null)
+            midiPlayer = gameObject.AddComponent<UnityMidiSoundFontPlayer>();
+
+        midiPlayer.Initialize();
+
+        uint sampleRate = (uint)AudioSettings.outputSampleRate;
+
+        vgmHandle = VGM_Create(sampleRate);
+
+        if (vgmHandle == IntPtr.Zero)
+            Debug.LogError("Failed to create VGM instance.");
+
+        vgmStreamClip = AudioClip.Create(
+            "VGM Stream",
+            (int)sampleRate,
+            2,
+            (int)sampleRate,
+            true,
+            OnVGMRead
+        );
+
         GenerateLabels();
         UpdateUI();
     }
@@ -24,83 +114,260 @@ public class SoundTestManager : MonoBehaviour
     {
         labels.Clear();
 
-        for (int i = 0; i < clips.Count; i++)
-        {
+        for (int i = 0; i < sounds.Count; i++)
             labels.Add(ConvertToSoundTestLabel(i));
-        }
     }
 
     string ConvertToSoundTestLabel(int i)
     {
-        // 00–09
         if (i < 10)
             return "0" + i;
 
-        // 10–19
         if (i < 20)
             return i.ToString();
 
-        // A0–Z9 style
         int letterIndex = (i - 20) / 10;
         int number = (i - 20) % 10;
 
         char letter = (char)('A' + letterIndex);
-        return letter.ToString() + number.ToString();
+
+        return letter.ToString() + number;
     }
 
     public void Next()
     {
-        if (clips.Count == 0) return;
+        if (sounds.Count == 0)
+            return;
 
-        index = (index + 1) % clips.Count;
+        index = (index + 1) % sounds.Count;
         Play();
     }
 
     public void Prev()
     {
-        if (clips.Count == 0) return;
+        if (sounds.Count == 0)
+            return;
 
         index--;
+
         if (index < 0)
-            index = clips.Count - 1;
+            index = sounds.Count - 1;
 
         Play();
     }
 
     public void Play()
     {
-        if (clips.Count == 0) return;
+        if (sounds.Count == 0)
+            return;
 
-        source.clip = clips[index];
-        source.Play();
+        Stop();
+
+        SoundEntry entry = sounds[index];
+
+        switch (entry.type)
+        {
+            case SoundType.Audio:
+                {
+                    if (entry.audioClip == null)
+                    {
+                        Debug.LogError("AudioClip missing at index " + index);
+                        return;
+                    }
+
+                    source.clip = entry.audioClip;
+                    source.loop = false;
+                    source.Play();
+
+                    Debug.Log("Playing Audio: " + entry.audioClip.name);
+                    break;
+                }
+
+            case SoundType.MIDI:
+                {
+                    if (midiPlayer == null || soundFont == null)
+                    {
+                        Debug.LogError("MIDI player or SF2 SoundFont is missing.");
+                        return;
+                    }
+
+                    if (entry.midiFile == null)
+                    {
+                        Debug.LogError("MIDI file missing at index " + index);
+                        return;
+                    }
+
+                    if (!midiPlayer.LoadSoundFont(soundFont))
+                        return;
+
+                    if (!midiPlayer.LoadMidi(entry.midiFile))
+                        return;
+
+                    midiPlayer.Play();
+
+                    Debug.Log("Playing MIDI: " + entry.midiFile.name);
+                    break;
+                }
+
+            case SoundType.VGM:
+                {
+                    if (vgmHandle == IntPtr.Zero)
+                    {
+                        Debug.LogError("VGM instance is unavailable.");
+                        return;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(entry.vgmPath))
+                    {
+                        Debug.LogError("VGM path is empty at index " + index);
+                        return;
+                    }
+
+                    string path = entry.vgmPath;
+
+                    if (!Path.IsPathRooted(path))
+                        path = Path.Combine(
+                            Application.streamingAssetsPath,
+                            path
+                        );
+
+                    if (!File.Exists(path))
+                    {
+                        Debug.LogError("VGM file not found: " + path);
+                        return;
+                    }
+
+                    byte[] data = File.ReadAllBytes(path);
+
+                    lock (vgmLock)
+                    {
+                        int result = VGM_Load(
+                            vgmHandle,
+                            data,
+                            (uint)data.Length
+                        );
+
+                        if (result != 0)
+                        {
+                            Debug.LogError("VGM_Load failed: " + result);
+                            return;
+                        }
+
+                        result = VGM_Play(vgmHandle);
+
+                        if (result != 0)
+                        {
+                            Debug.LogError("VGM_Play failed: " + result);
+                            return;
+                        }
+
+                        vgmActive = true;
+                    }
+
+                    source.clip = vgmStreamClip;
+                    source.loop = true;
+                    source.Play();
+
+                    Debug.Log("Playing VGM: " + path);
+                    break;
+                }
+        }
 
         UpdateUI();
+    }
 
-        Debug.Log($"Playing: {labels[index]} - {clips[index].name}");
+    private void OnVGMRead(float[] data)
+    {
+        lock (vgmLock)
+        {
+            if (!vgmActive || vgmHandle == IntPtr.Zero)
+            {
+                Array.Clear(data, 0, data.Length);
+                return;
+            }
+
+            uint frames = (uint)(data.Length / 2);
+
+            VGM_Render(vgmHandle, data, frames);
+        }
     }
 
     public void Stop()
     {
-        source.Stop();
+        if (source != null)
+            source.Stop();
+
+        if (midiPlayer != null)
+            midiPlayer.Stop();
+
+        lock (vgmLock)
+        {
+            vgmActive = false;
+
+            if (vgmHandle != IntPtr.Zero)
+                VGM_Stop(vgmHandle);
+        }
+
         Debug.Log("Stopped");
     }
 
     public string GetCurrentLabel()
     {
-        if (labels.Count == 0) return "--";
+        if (labels.Count == 0)
+            return "--";
+
         return labels[index];
     }
 
     void UpdateUI()
     {
-        if (labels.Count > 0)
+        if (label != null)
             label.text = GetCurrentLabel();
-        else
-            label.text = "--";
 
-        if (clips.Count > 0 && clips[index] != null)
-            label2.text = clips[index].name;
-        else
+        if (label2 == null)
+            return;
+
+        if (sounds.Count == 0)
+        {
             label2.text = "--";
+            return;
+        }
+
+        SoundEntry entry = sounds[index];
+
+        switch (entry.type)
+        {
+            case SoundType.Audio:
+                label2.text = entry.audioClip != null
+                    ? entry.audioClip.name
+                    : "--";
+                break;
+
+            case SoundType.MIDI:
+                label2.text = entry.midiFile != null
+                    ? entry.midiFile.name
+                    : "--";
+                break;
+
+            case SoundType.VGM:
+                label2.text = string.IsNullOrWhiteSpace(entry.vgmPath)
+                    ? "--"
+                    : Path.GetFileName(entry.vgmPath);
+                break;
+        }
+    }
+
+    void OnDestroy()
+    {
+        Stop();
+
+        if (vgmHandle != IntPtr.Zero)
+        {
+            VGM_Destroy(vgmHandle);
+            vgmHandle = IntPtr.Zero;
+        }
+
+        if (vgmStreamClip != null)
+            Destroy(vgmStreamClip);
     }
 }

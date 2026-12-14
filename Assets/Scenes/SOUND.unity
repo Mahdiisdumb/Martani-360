@@ -1437,6 +1437,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 602833597}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 6, y: 6, z: 6}
@@ -1470,7 +1471,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: 
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
@@ -1524,6 +1525,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 1
   m_isCullingEnabled: 0
@@ -1574,6 +1576,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 670665444}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -1658,6 +1661,9 @@ MonoBehaviour:
   blendDistance: 0
   weight: 1
   sharedProfile: {fileID: 11400000, guid: 4eb6101a0083e2944aa41544d72f09dd, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
 --- !u!4 &700470717
 Transform:
   m_ObjectHideFlags: 0
@@ -1689,6 +1695,7 @@ GameObject:
   - component: {fileID: 761161397}
   - component: {fileID: 761161396}
   - component: {fileID: 761161398}
+  - component: {fileID: 761161399}
   m_Layer: 0
   m_Name: SoundTestManager
   m_TagString: Untagged
@@ -1708,13 +1715,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 47894ecc6d651654485a1603760c8b22, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SoundTestManager
-  clips:
-  - {fileID: 8300000, guid: 0cc78de92d3c40440984f9cd7019d94e, type: 3}
-  - {fileID: 8300000, guid: 136c68ffc995bd746ae9034b7a2c2663, type: 3}
-  - {fileID: 8300000, guid: 235dcd778e0f5454d98b49090d0368d5, type: 3}
-  - {fileID: 8300000, guid: d1ab3add48d6ea04280963936212ad58, type: 3}
+  sounds:
+  - type: 1
+    audioClip: {fileID: 0}
+    midiFile: {fileID: 4900000, guid: 8a6b91895269b6c4b91c1046a4fb9cb2, type: 3}
+    vgmPath: 
+  soundFont: {fileID: 4900000, guid: 02c18b582477a9f4083baf81d8fe57b8, type: 3}
   label: {fileID: 602833599}
   label2: {fileID: 1848073004}
+  midiPlayer: {fileID: 761161399}
 --- !u!4 &761161397
 Transform:
   m_ObjectHideFlags: 0
@@ -1827,6 +1836,18 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &761161399
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 761161395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b44356d6ddd720846a393d2bbc899c39, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UnityMidiSoundFontPlayer
 --- !u!1 &935772796
 GameObject:
   m_ObjectHideFlags: 0
@@ -1943,6 +1964,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1066977693}
+  serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 9.419998}
   m_LocalScale: {x: 0.009652632, y: 0.009652632, z: 0.009652632}
@@ -2067,6 +2089,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1114916188}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -2102,7 +2125,7 @@ MonoBehaviour:
   m_text: 'SND (copyrighted music may exist here be aware that the copyrighted music are just placeholders)
 
     (SOME SOUNDS ARE MULTIPLIED)'
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: dc36b3fdc14f47ebb36fd484a67e268a, type: 2}
   m_sharedMaterial: {fileID: 2140032, guid: dc36b3fdc14f47ebb36fd484a67e268a, type: 2}
   m_fontSharedMaterials: []
@@ -2156,6 +2179,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 1
   m_isCullingEnabled: 0
@@ -2835,6 +2859,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1848073002}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 3.8256602, y: 3.8256602, z: 3.8256602}
@@ -2868,7 +2893,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: 
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
@@ -2922,6 +2947,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 1
   m_isCullingEnabled: 0

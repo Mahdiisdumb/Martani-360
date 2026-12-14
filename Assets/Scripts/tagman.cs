@@ -1,13 +1,12 @@
 using UnityEngine;
 using System.Collections;
 using Photon.VR;
-
 namespace taging
 {
     public class TagManager : MonoBehaviour
     {
         public static TagManager Instance;
-
+        public ColorScript.ColorScript colors;
         private string currentTaggerActorId = "";
         private bool canTag = true;
         private bool isActive = true;
@@ -16,15 +15,13 @@ namespace taging
         private Coroutine colorMaintainLoop;
         private bool isLocalPlayerTagger = false;
 
-        public ColorScript colorScript;
-
         private void Awake()
         {
             if (Instance == null) Instance = this;
             else Destroy(gameObject);
 
-            if (colorScript == null)
-                colorScript = FindObjectOfType<ColorScript>();
+            if (colors == null)
+                colors = FindObjectOfType<ColorScript.ColorScript>();
         }
 
         private void OnEnable()
@@ -63,11 +60,11 @@ namespace taging
 
             if (colorMaintainLoop != null) StopCoroutine(colorMaintainLoop);
 
-            if (colorScript != null)
+            if (colors != null)
             {
-                colorScript.Red = 1f;
-                colorScript.Green = 1f;
-                colorScript.Blue = 1f;
+                colors.Red = 1f;
+                colors.Green = 1f;
+                colors.Blue = 1f;
                 Debug.Log("TagManager disabled — player color reset to white.");
             }
         }
@@ -109,19 +106,19 @@ namespace taging
         {
             while (isActive)
             {
-                if (colorScript != null)
+                if (colors != null)
                 {
                     if (isLocalPlayerTagger)
                     {
-                        colorScript.Red = 9f;
-                        colorScript.Green = 0f;
-                        colorScript.Blue = 0f;
+                        colors.Red = 9f;
+                        colors.Green = 0f;
+                        colors.Blue = 0f;
                     }
                     else
                     {
-                        colorScript.Red = 0f;
-                        colorScript.Green = 9f;
-                        colorScript.Blue = 0f;
+                        colors.Red = 0f;
+                        colors.Green = 9f;
+                        colors.Blue = 0f;
                     }
                 }
                 yield return new WaitForSeconds(1f);
