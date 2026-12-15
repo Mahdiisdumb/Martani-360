@@ -530,51 +530,6 @@ Transform:
   - {fileID: 3208240513408402896}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &80946813
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 80946815}
-  - component: {fileID: 80946814}
-  m_Layer: 0
-  m_Name: VoiceLogger
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 2147483647
-  m_IsActive: 1
---- !u!114 &80946814
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 80946813}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a86f533fd9917dd4da8601e9eb542c96, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  LogLevel: 2
---- !u!4 &80946815
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 80946813}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1478829833}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &92705523
 GameObject:
   m_ObjectHideFlags: 0
@@ -974,6 +929,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 124976231}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -40.051632}
   m_LocalScale: {x: 3, y: 3, z: 3}
@@ -1007,7 +963,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: 'INVENTORY:'
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
@@ -1061,6 +1017,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 1
   m_isCullingEnabled: 0
@@ -14901,6 +14858,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 273182378}
     - target: {fileID: 4041120851213007359, guid: 9a96d92a6323f334898658a3f67f13fc, type: 3}
+      propertyPath: RelayUrl
+      value: https://codename360serverapi.up.railway.app/
+      objectReference: {fileID: 0}
+    - target: {fileID: 4041120851213007359, guid: 9a96d92a6323f334898658a3f67f13fc, type: 3}
       propertyPath: RightHand
       value: 
       objectReference: {fileID: 382388527}
@@ -14924,6 +14885,11 @@ PrefabInstance:
 --- !u!4 &249080293 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4041120851213007358, guid: 9a96d92a6323f334898658a3f67f13fc, type: 3}
+  m_PrefabInstance: {fileID: 249080292}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &249080294 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4041120851213007356, guid: 9a96d92a6323f334898658a3f67f13fc, type: 3}
   m_PrefabInstance: {fileID: 249080292}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &260506328 stripped
@@ -17882,6 +17848,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 452ef61362bc690498c923291dac360a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  vrmanager: {fileID: 249080294}
   Head: {fileID: 382388531}
   LeftHand: {fileID: 273182378}
   RightHand: {fileID: 382388527}
@@ -19708,6 +19675,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 479901069}
+  serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.70711005, z: -0, w: -0.70710355}
   m_LocalPosition: {x: 0, y: 0, z: 1.0000001}
   m_LocalScale: {x: 0.33708, y: 0.99533457, z: 0.33708}
@@ -19741,7 +19709,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: A Passage parallel to the ventalation system has opened complete the tasks t liberate this door
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
@@ -19795,6 +19763,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 0
   m_isCullingEnabled: 0
@@ -21815,6 +21784,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 711969815}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 0, y: 0, z: 0}
@@ -22424,6 +22394,9 @@ MonoBehaviour:
   blendDistance: 0
   weight: 1
   sharedProfile: {fileID: 11400000, guid: 4d52bb442d0da6b468adb8be692261f9, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
 --- !u!4 &728174659
 Transform:
   m_ObjectHideFlags: 0
@@ -22657,7 +22630,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: Candlesticks selected in a pattern at ones final escape gives thy liberation(--------->) of this barrier
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
@@ -22711,6 +22684,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 0
   m_isCullingEnabled: 0
@@ -22787,6 +22761,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 746394199}
+  serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0.0000029504292}
   m_LocalPosition: {x: 0, y: 0, z: 0.5288971}
   m_LocalScale: {x: 0.037453335, y: 0.037453335, z: 0.037453335}
@@ -23208,6 +23183,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 774926366}
+  serializedVersion: 2
   m_LocalRotation: {x: 0.49999994, y: -0.50000006, z: 0.4999985, w: 0.50000155}
   m_LocalPosition: {x: 0, y: 0, z: 0.29968467}
   m_LocalScale: {x: 0.084466554, y: 0.15652573, z: 0.37640285}
@@ -23241,7 +23217,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: Keycard
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
@@ -23295,6 +23271,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 0
   m_isCullingEnabled: 0
@@ -23622,6 +23599,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 804382741}
+  serializedVersion: 2
   m_LocalRotation: {x: 0.49999994, y: -0.50000006, z: 0.4999985, w: 0.50000155}
   m_LocalPosition: {x: 0, y: 0, z: 0.29968467}
   m_LocalScale: {x: 0.084466554, y: 0.15652573, z: 0.37640285}
@@ -23655,7 +23633,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: Keycard
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
@@ -23709,6 +23687,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 0
   m_isCullingEnabled: 0
@@ -32869,6 +32848,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1317038157}
+  serializedVersion: 2
   m_LocalRotation: {x: 0.000000110634716, y: -1, z: 0.00000015278292, w: 0.00000475347}
   m_LocalPosition: {x: 0, y: 0, z: -0}
   m_LocalScale: {x: 0.343724, y: 0.343724, z: 0.34372407}
@@ -32902,7 +32882,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: UExFQVNFIExFQVZFIFRISVMgSkRQSCBNWSBWT0lDRSBJUyBHRVRUSU5HIEpZR09JSCBQTEVBU0UgU0VORCBNSlFV
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: dc36b3fdc14f47ebb36fd484a67e268a, type: 2}
   m_sharedMaterial: {fileID: 2140032, guid: dc36b3fdc14f47ebb36fd484a67e268a, type: 2}
   m_fontSharedMaterials: []
@@ -32956,6 +32936,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 0
   m_isCullingEnabled: 0
@@ -38716,6 +38697,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1434648121}
+  serializedVersion: 2
   m_LocalRotation: {x: 0.000000110634716, y: -1, z: 0.00000015278292, w: 0.00000475347}
   m_LocalPosition: {x: 0, y: 0, z: -0}
   m_LocalScale: {x: 0.343724, y: 0.343724, z: 0.34372407}
@@ -38751,7 +38733,7 @@ MonoBehaviour:
   m_text: 'OH FUCK! well uhh...~ yea I can''t hide it can I?~...! WAIT WHY THE FUCK AM I ACTING LIKE THIS TOWARDS A MARTANI SHIT!... Ok so my mind is kinda funky so uhh yea... just go down the hole, it''s an emergency escape to the sewers, be VERY FUCKING CAREFUL! Because the Head lies there... or wait, I forget, you''re a Martani, aren''t you? You can generate "Save States" unlike our failed vessels where they crash the user session! The Head was our first attempt at connecting to the higher property but it disobeyed Resonance Dissonance and corrupted itself... and that failed Martani chasing you? Same thing, it rejected the grasp and caused Dissonance inside the Dissonance... anyway just go, before I start talking about how lonely I am again!
 
 '
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 4799dca3282312543950b46713bd5c27, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
@@ -38805,6 +38787,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 0
   m_isCullingEnabled: 0
@@ -41685,7 +41668,6 @@ Transform:
   - {fileID: 249080293}
   - {fileID: 627829955}
   - {fileID: 1371236174}
-  - {fileID: 80946815}
   - {fileID: 366427944}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -41804,6 +41786,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1485982910}
+  serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.000000029802322, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -47.868923}
   m_LocalScale: {x: 0.063085, y: 0.063085, z: 0.063085}
@@ -41837,7 +41820,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: GET TO DOOR
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
@@ -41891,6 +41874,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 0
   m_isCullingEnabled: 0
@@ -68910,6 +68894,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2110808739}
+  serializedVersion: 2
   m_LocalRotation: {x: 0.49999994, y: -0.50000006, z: 0.4999985, w: 0.50000155}
   m_LocalPosition: {x: 0, y: 0, z: 0.29968467}
   m_LocalScale: {x: 0.084466554, y: 0.15652573, z: 0.37640285}
@@ -68943,7 +68928,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: Keycard
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
@@ -68997,6 +68982,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 0
   m_isCullingEnabled: 0
@@ -71054,6 +71040,9 @@ MonoBehaviour:
   blendDistance: 56
   weight: 1
   sharedProfile: {fileID: 11400000, guid: 3a3f3033b31f21745bcf54851ba8b36e, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
 --- !u!82 &3208240513408402905
 AudioSource:
   m_ObjectHideFlags: 0

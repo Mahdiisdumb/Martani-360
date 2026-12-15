@@ -7,6 +7,6 @@ public class timedisplay : MonoBehaviour
     public TextMeshPro Text;
     void Update()
     {
-        Text.text = "Time: " + System.DateTime.Now.ToString("hh:mm:ss tt");
+        Text.text = "Time:" + System.DateTime.Now.ToString("hh:mm:ss tt");
     }
 }
