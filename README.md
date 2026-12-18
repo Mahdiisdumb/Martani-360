@@ -1,7 +1,7 @@
 # Martani 360
 
 **Codename: 360**  
-A VR game project inspired by Gorilla Tag *but not a Gorilla Tag clone*.
+A VR game project inspired by Gorilla Tag and etc *but not a Gorilla Tag clone*.
 
 This is an experimental VR game built in Unity with multiple gameplay systems:
 - Gorilla Tag–style locomotion
@@ -22,3 +22,6 @@ This is **not a finished product**. It’s a work‑in‑progress VR game protot
 It’s meant to be a **fun sandbox project**, not a commercial release.
 Or **Is** it?
 Yea thats RIGHT im not even finished yet this readme was created a fucking while ago! AHA! meaning soon this may be commercial!
+Also this shit is on the oculus store
+quest:https://www.meta.com/s/7vDhXhcwL
+rift:https://www.meta.com/s/8faqgQVLv
