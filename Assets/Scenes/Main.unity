@@ -9444,8 +9444,12 @@ PrefabInstance:
       value: a94f713b-2621-4729-b36a-610e6c4b51c4
       objectReference: {fileID: 0}
     - target: {fileID: 4041120851213007359, guid: 9a96d92a6323f334898658a3f67f13fc, type: 3}
+      propertyPath: GameVersion
+      value: .3
+      objectReference: {fileID: 0}
+    - target: {fileID: 4041120851213007359, guid: 9a96d92a6323f334898658a3f67f13fc, type: 3}
       propertyPath: DefaultQueue
-      value: Martani
+      value: Martani-Lobby
       objectReference: {fileID: 0}
     - target: {fileID: 4041120851213007359, guid: 9a96d92a6323f334898658a3f67f13fc, type: 3}
       propertyPath: DefaultRoomLimit

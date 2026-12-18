@@ -1,7 +1,5 @@
-
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Runtime.InteropServices;
 using UnityEngine;
 using TMPro;
@@ -27,7 +25,7 @@ public class SoundTestManager : MonoBehaviour
         public TextAsset midiFile;
 
         [Header("VGM")]
-        public string vgmPath;
+        public TextAsset vgmFile;
     }
 
     [Header("Playlist")]
@@ -217,27 +215,20 @@ public class SoundTestManager : MonoBehaviour
                         return;
                     }
 
-                    if (string.IsNullOrWhiteSpace(entry.vgmPath))
+                    if (entry.vgmFile == null)
                     {
-                        Debug.LogError("VGM path is empty at index " + index);
+                        Debug.LogError("VGM TextAsset missing at index " + index);
                         return;
                     }
 
-                    string path = entry.vgmPath;
+                    // Read raw binary bytes directly from the TextAsset.
+                    byte[] data = entry.vgmFile.bytes;
 
-                    if (!Path.IsPathRooted(path))
-                        path = Path.Combine(
-                            Application.streamingAssetsPath,
-                            path
-                        );
-
-                    if (!File.Exists(path))
+                    if (data == null || data.Length == 0)
                     {
-                        Debug.LogError("VGM file not found: " + path);
+                        Debug.LogError("VGM file is empty: " + entry.vgmFile.name);
                         return;
                     }
-
-                    byte[] data = File.ReadAllBytes(path);
 
                     lock (vgmLock)
                     {
@@ -268,7 +259,7 @@ public class SoundTestManager : MonoBehaviour
                     source.loop = true;
                     source.Play();
 
-                    Debug.Log("Playing VGM: " + path);
+                    Debug.Log("Playing VGM: " + entry.vgmFile.name);
                     break;
                 }
         }
@@ -288,7 +279,17 @@ public class SoundTestManager : MonoBehaviour
 
             uint frames = (uint)(data.Length / 2);
 
-            VGM_Render(vgmHandle, data, frames);
+            uint rendered = VGM_Render(
+                vgmHandle,
+                data,
+                frames
+            );
+
+            if (rendered < frames)
+            {
+                int start = (int)(rendered * 2);
+                Array.Clear(data, start, data.Length - start);
+            }
         }
     }
 
@@ -350,9 +351,9 @@ public class SoundTestManager : MonoBehaviour
                 break;
 
             case SoundType.VGM:
-                label2.text = string.IsNullOrWhiteSpace(entry.vgmPath)
-                    ? "--"
-                    : Path.GetFileName(entry.vgmPath);
+                label2.text = entry.vgmFile != null
+                    ? entry.vgmFile.name
+                    : "--";
                 break;
         }
     }

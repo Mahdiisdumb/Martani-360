@@ -23,10 +23,10 @@ namespace Photon.VR
         public Dictionary<string, string> Cosmetics { get; private set; } = new Dictionary<string, string>();
 
         [Header("Relay")]
-        public string RelayUrl = "https://YOUR-RAILWAY-APP.up.railway.app";
+        private string RelayUrl = "https://codename360serverapi.up.railway.app/";
         public string DefaultQueue = "Default";
-        public int DefaultRoomLimit = 16;
-        public string GameVersion = "1";
+        public int DefaultRoomLimit = 20;
+        private string GameVersion = /*VERSION FROM UNITY*/ Application.version;
 
         [Header("Startup")]
         public bool ConnectOnAwake = true;

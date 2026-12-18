@@ -1716,10 +1716,38 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SoundTestManager
   sounds:
+  - type: 0
+    audioClip: {fileID: 8300000, guid: d1ab3add48d6ea04280963936212ad58, type: 3}
+    midiFile: {fileID: 0}
+    vgmFile: {fileID: 0}
+  - type: 1
+    audioClip: {fileID: 0}
+    midiFile: {fileID: 4900000, guid: 34f92941b9fb2a9438525f7dffe9ca7e, type: 3}
+    vgmFile: {fileID: 0}
   - type: 1
     audioClip: {fileID: 0}
     midiFile: {fileID: 4900000, guid: 8a6b91895269b6c4b91c1046a4fb9cb2, type: 3}
-    vgmPath: 
+    vgmFile: {fileID: 0}
+  - type: 0
+    audioClip: {fileID: 8300000, guid: 7e361127f5a9e904bb0e5466edac6806, type: 3}
+    midiFile: {fileID: 0}
+    vgmFile: {fileID: 0}
+  - type: 0
+    audioClip: {fileID: 8300000, guid: 4ae650ffc35679540a31b4f89ea2c356, type: 3}
+    midiFile: {fileID: 0}
+    vgmFile: {fileID: 0}
+  - type: 0
+    audioClip: {fileID: 8300000, guid: 0cc78de92d3c40440984f9cd7019d94e, type: 3}
+    midiFile: {fileID: 0}
+    vgmFile: {fileID: 0}
+  - type: 0
+    audioClip: {fileID: 8300000, guid: 136c68ffc995bd746ae9034b7a2c2663, type: 3}
+    midiFile: {fileID: 0}
+    vgmFile: {fileID: 0}
+  - type: 0
+    audioClip: {fileID: 8300000, guid: 235dcd778e0f5454d98b49090d0368d5, type: 3}
+    midiFile: {fileID: 0}
+    vgmFile: {fileID: 0}
   soundFont: {fileID: 4900000, guid: 02c18b582477a9f4083baf81d8fe57b8, type: 3}
   label: {fileID: 602833599}
   label2: {fileID: 1848073004}
