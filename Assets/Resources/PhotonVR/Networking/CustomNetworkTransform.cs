@@ -20,10 +20,32 @@ namespace Photon.VR.Networking
         private Quaternion targetRot;
         private Vector3 targetScale;
         private float sendTimer;
+        private bool started;
+        private bool hasReceivedSnapshot;
+        private Vector3 lastSentPos;
+        private Vector3 lastSentScale;
+        private Quaternion lastSentRot = Quaternion.identity;
+        private float lastSendTime = -999f;
+        private const float HeartbeatSeconds = 1f;
+
+        // Key this object is currently registered under (set by PhotonVRManager.RegisterTransform).
+        public string RegisteredKey { get; set; }
+        public bool IsPlayerOwned => ownerPlayer != null;
 
         private void Awake()
         {
             ownerPlayer = GetComponentInParent<PhotonVRPlayer>();
+
+            // A player's head and hands are already synced by the pose packets. Syncing them a second time here
+            // makes remote avatars fight themselves (this component pulls them back towards their prefab position)
+            // and floods the relay, so leave those transforms to PhotonVRPlayer.
+            if (ownerPlayer != null &&
+                (transform == ownerPlayer.Head || transform == ownerPlayer.LeftHand || transform == ownerPlayer.RightHand))
+            {
+                enabled = false;
+                return;
+            }
+
             if (string.IsNullOrEmpty(ObjectId))
                 ObjectId = gameObject.name;
 
@@ -32,7 +54,19 @@ namespace Photon.VR.Networking
             targetScale = transform.localScale;
         }
 
-        private void OnEnable() => PhotonVRManager.RegisterTransform(this);
+        // Register in Start, not OnEnable: the owner's network id is assigned right after Instantiate, so in OnEnable
+        // the key would be ":Name" for every player and snapshots would never find their target.
+        private void Start()
+        {
+            started = true;
+            PhotonVRManager.RegisterTransform(this);
+        }
+
+        private void OnEnable()
+        {
+            if (started) PhotonVRManager.RegisterTransform(this);
+        }
+
         private void OnDisable() => PhotonVRManager.UnregisterTransform(this);
 
         public string FullNetworkKey
@@ -49,7 +83,11 @@ namespace Photon.VR.Networking
             get
             {
                 if (ownerPlayer != null) return ownerPlayer.IsLocal;
-                return PhotonVRManager.Manager != null && PhotonVRManager.Manager.IsHost;
+                PhotonVRManager manager = PhotonVRManager.Manager;
+                if (manager == null || !manager.IsInRoom) return false;
+                if (manager.HasTransformAuthority(this)) return true;
+                // If host hasn't assigned an owner yet and no remote snapshot has claimed it, allow host or unowned fallback
+                return manager.IsHost && !manager.HasAnyTransformOwner(this);
             }
         }
 
@@ -65,12 +103,12 @@ namespace Photon.VR.Networking
                 if (sendTimer >= interval)
                 {
                     sendTimer = 0f;
-                    SendSnapshot();
+                    if (ShouldSend()) SendSnapshot();
                 }
             }
-            else
+            else if (hasReceivedSnapshot)
             {
-                float t = Time.deltaTime * LerpSpeed;
+                float t = LerpSpeed > 0f ? Mathf.Clamp01(Time.deltaTime * LerpSpeed) : 1f;
                 if (SynchronizePosition)
                 {
                     if (UseLocal) transform.localPosition = Vector3.Lerp(transform.localPosition, targetPos, t);
@@ -88,16 +126,37 @@ namespace Photon.VR.Networking
             }
         }
 
+        // Only send when something changed (plus a slow heartbeat so late joiners and missed packets self-heal).
+        private bool ShouldSend()
+        {
+            if (Time.unscaledTime - lastSendTime >= HeartbeatSeconds) return true;
+            Vector3 p = UseLocal ? transform.localPosition : transform.position;
+            Quaternion r = UseLocal ? transform.localRotation : transform.rotation;
+            if (SynchronizePosition && (p - lastSentPos).sqrMagnitude > 1e-6f) return true;
+            if (SynchronizeRotation && Quaternion.Angle(r, lastSentRot) > 0.05f) return true;
+            if (SynchronizeScale && (transform.localScale - lastSentScale).sqrMagnitude > 1e-6f) return true;
+            return false;
+        }
+
         private void SendSnapshot()
         {
-            var transport = PhotonVRManager.Manager.Transport;
-            if (transport == null || !transport.IsConnected) return;
+            var manager = PhotonVRManager.Manager;
+            if (manager == null || manager.Transport == null || !manager.Transport.IsConnected) return;
+            lastSendTime = Time.unscaledTime;
+            lastSentPos = UseLocal ? transform.localPosition : transform.position;
+            lastSentRot = UseLocal ? transform.localRotation : transform.rotation;
+            lastSentScale = transform.localScale;
+            manager.Transport.Send(BuildSnapshotPacket());
+        }
 
+        public PeerRoomTransport.Packet BuildSnapshotPacket()
+        {
             Vector3 p = UseLocal ? transform.localPosition : transform.position;
             Quaternion r = UseLocal ? transform.localRotation : transform.rotation;
             Vector3 s = transform.localScale;
+            var transport = PhotonVRManager.Manager.Transport;
 
-            transport.Send(new PeerRoomTransport.Packet
+            return new PeerRoomTransport.Packet
             {
                 type = "transform",
                 id = transport.LocalId,
@@ -106,21 +165,48 @@ namespace Photon.VR.Networking
                 position = SynchronizePosition ? new[] { p.x, p.y, p.z } : null,
                 rotation = SynchronizeRotation ? new[] { r.x, r.y, r.z, r.w } : null,
                 scale = SynchronizeScale ? new[] { s.x, s.y, s.z } : null
-            });
+            };
         }
 
         public void ApplySnapshot(PeerRoomTransport.Packet packet)
         {
+            if (packet == null) return;
+            var transport = PhotonVRManager.Manager != null ? PhotonVRManager.Manager.Transport : null;
+            if (transport != null && !string.IsNullOrEmpty(transport.LocalId) && packet.id == transport.LocalId)
+                return;
             if (IsOwnedLocally) return;
 
             if (packet.position != null && packet.position.Length >= 3)
                 targetPos = new Vector3(packet.position[0], packet.position[1], packet.position[2]);
 
             if (packet.rotation != null && packet.rotation.Length >= 4)
-                targetRot = new Quaternion(packet.rotation[0], packet.rotation[1], packet.rotation[2], packet.rotation[3]);
+            {
+                Quaternion q = new Quaternion(packet.rotation[0], packet.rotation[1], packet.rotation[2], packet.rotation[3]);
+                float magSqr = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
+                targetRot = magSqr > 1e-6f ? q.normalized : Quaternion.identity;
+            }
 
             if (packet.scale != null && packet.scale.Length >= 3)
                 targetScale = new Vector3(packet.scale[0], packet.scale[1], packet.scale[2]);
+
+            if (!hasReceivedSnapshot)
+            {
+                hasReceivedSnapshot = true;
+                if (SynchronizePosition)
+                {
+                    if (UseLocal) transform.localPosition = targetPos;
+                    else transform.position = targetPos;
+                }
+                if (SynchronizeRotation)
+                {
+                    if (UseLocal) transform.localRotation = targetRot;
+                    else transform.rotation = targetRot;
+                }
+                if (SynchronizeScale)
+                {
+                    transform.localScale = targetScale;
+                }
+            }
         }
     }
 }

@@ -15,6 +15,7 @@ namespace Photon.VR.Networking
         private AudioClip streamClip;
         private PhotonVRPlayer ownerPlayer;
         private readonly Queue<float> sampleQueue = new Queue<float>();
+        private int streamSampleRate;
         private int writePosition;
 
         private void Awake()
@@ -25,9 +26,8 @@ namespace Photon.VR.Networking
             audioSource.loop = true;
             audioSource.playOnAwake = false;
 
-            int totalSamples = Mathf.Max(SampleRate * BufferSeconds, SampleRate);
-            streamClip = AudioClip.Create("CustomVoiceStream", totalSamples, 1, SampleRate, false);
-            audioSource.clip = streamClip;
+            streamSampleRate = Mathf.Clamp(SampleRate, 8000, 48000);
+            CreateStreamClip(streamSampleRate);
         }
 
         private void Start()
@@ -46,6 +46,13 @@ namespace Photon.VR.Networking
         public void EnqueueBase64Pcm(string base64Data, int incomingRate)
         {
             if (string.IsNullOrEmpty(base64Data)) return;
+            if (incomingRate >= 8000 && incomingRate <= 48000 && incomingRate != streamSampleRate)
+            {
+                lock (sampleQueue) sampleQueue.Clear();
+                streamSampleRate = incomingRate;
+                CreateStreamClip(streamSampleRate);
+                if (isActiveAndEnabled && audioSource != null) audioSource.Play();
+            }
 
             byte[] pcmBytes;
             try
@@ -84,10 +91,16 @@ namespace Photon.VR.Networking
 
             int total = streamClip.samples;
             int firstPart = Mathf.Min(chunk.Length, total - writePosition);
-            streamClip.SetData(chunk, writePosition);
-
-            if (firstPart < chunk.Length)
+            if (firstPart == chunk.Length)
             {
+                streamClip.SetData(chunk, writePosition);
+            }
+            else
+            {
+                float[] first = new float[firstPart];
+                Array.Copy(chunk, first, firstPart);
+                streamClip.SetData(first, writePosition);
+
                 int remainder = chunk.Length - firstPart;
                 float[] wrap = new float[remainder];
                 Array.Copy(chunk, firstPart, wrap, 0, remainder);
@@ -95,6 +108,15 @@ namespace Photon.VR.Networking
             }
 
             writePosition = (writePosition + chunk.Length) % total;
+        }
+
+        private void CreateStreamClip(int sampleRate)
+        {
+            if (audioSource != null) audioSource.Stop();
+            int seconds = Mathf.Max(1, BufferSeconds);
+            streamClip = AudioClip.Create("CustomVoiceStream", sampleRate * seconds, 1, sampleRate, false);
+            if (audioSource != null) audioSource.clip = streamClip;
+            writePosition = 0;
         }
     }
 }

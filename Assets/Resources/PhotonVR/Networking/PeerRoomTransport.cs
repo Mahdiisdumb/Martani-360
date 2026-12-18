@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IO;
 using System.Net.WebSockets;
 using System.Text;
 using System.Threading;
@@ -32,6 +33,7 @@ namespace Photon.VR.Networking
 
             // Generic CustomTransformView fields
             public string objectId;
+            public string ownerId;
             public float[] position;
             public float[] rotation;
             public float[] scale;
@@ -48,7 +50,11 @@ namespace Photon.VR.Networking
             public string peerId;
         }
 
-        private readonly ConcurrentQueue<Received> incoming = new ConcurrentQueue<Received>();
+        private sealed class RawIn { public string json; public string peerId; }
+        // The receive loop runs on a thread-pool thread and only queues raw JSON; parsing happens on Unity's main thread.
+        private readonly ConcurrentQueue<RawIn> incomingRaw = new ConcurrentQueue<RawIn>();
+        private readonly Dictionary<string, int> rxCounts = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> txCounts = new Dictionary<string, int>();
         private readonly HashSet<string> peers = new HashSet<string>();
         private readonly object peersLock = new object();
         private readonly SemaphoreSlim sendLock = new SemaphoreSlim(1, 1);
@@ -58,6 +64,7 @@ namespace Photon.VR.Networking
         private volatile bool connected;
         private volatile bool host;
         private int serverPlayerCount = 1;
+        private int pendingSends;
 
         public bool IsHost => host;
         public bool IsConnected => connected;
@@ -103,12 +110,15 @@ namespace Photon.VR.Networking
 
             try
             {
-                await socket.ConnectAsync(builder.Uri, cancellation.Token);
-                _ = ReceiveLoop(socket, cancellation.Token);
+                var connectSocket = socket;
+                var connectToken = cancellation.Token;
+                await connectSocket.ConnectAsync(builder.Uri, connectToken).ConfigureAwait(false);
+                // Thread-pool receive loop: keeps answering relay pings even when Unity's main thread is busy or unfocused.
+                _ = Task.Run(() => ReceiveLoop(connectSocket, connectToken));
 
                 DateTime deadline = DateTime.UtcNow.AddSeconds(10);
                 while (!connected && !HasFailed && DateTime.UtcNow < deadline)
-                    await Task.Delay(25, cancellation.Token);
+                    await Task.Delay(25, connectToken).ConfigureAwait(false);
 
                 if (!connected)
                     throw new TimeoutException(HasFailed ? FailureReason : "Relay did not confirm the room connection.");
@@ -128,39 +138,21 @@ namespace Photon.VR.Networking
             {
                 while (activeSocket.State == WebSocketState.Open && !token.IsCancellationRequested)
                 {
-                    var message = new List<byte>();
+                    var message = new MemoryStream();
                     WebSocketReceiveResult result;
                     do
                     {
-                        result = await activeSocket.ReceiveAsync(new ArraySegment<byte>(buffer), token);
+                        result = await activeSocket.ReceiveAsync(new ArraySegment<byte>(buffer), token).ConfigureAwait(false);
                         if (result.MessageType == WebSocketMessageType.Close)
                             throw new WebSocketException("Relay closed the room connection.");
-                        for (int i = 0; i < result.Count; i++) message.Add(buffer[i]);
-                        if (message.Count > 131072)
+                        message.Write(buffer, 0, result.Count);
+                        if (message.Length > 131072)
                             throw new WebSocketException("Incoming packet exceeded 128 KB.");
                     } while (!result.EndOfMessage);
 
-                    string json = Encoding.UTF8.GetString(message.ToArray());
-                    Packet packet = JsonUtility.FromJson<Packet>(json);
-                    if (packet == null) continue;
-
-                    if (packet.type == "welcome")
-                    {
-                        localId = packet.id;
-                        connected = true;
-                    }
-                    else if (packet.type == "peer_joined")
-                    {
-                        lock (peersLock) peers.Add(packet.id);
-                    }
-                    else if (packet.type == "peer_left")
-                    {
-                        lock (peersLock) peers.Remove(packet.id);
-                    }
-                    else if (packet.type == "room_count") serverPlayerCount = packet.players;
-                    else if (packet.type == "host_left") connected = false;
-
-                    incoming.Enqueue(new Received { packet = packet, peerId = packet.id });
+                    string json = Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length);
+                    HandleControl(json);
+                    incomingRaw.Enqueue(new RawIn { json = json, peerId = JsonString(json, "id") });
                 }
             }
             catch (OperationCanceledException) { }
@@ -171,8 +163,8 @@ namespace Photon.VR.Networking
                     connected = false;
                     HasFailed = true;
                     FailureReason = ex.Message;
-                    incoming.Enqueue(new Received { packet = new Packet { type = "host_left" }, peerId = "relay" });
-                    Debug.LogWarning("Relay connection ended: " + ex.Message);
+                    incomingRaw.Enqueue(new RawIn { json = "{\"type\":\"host_left\"}", peerId = "relay" });
+                    Debug.LogWarning("[ROOM] Relay connection ended: " + ex.Message);
                 }
             }
             finally
@@ -181,43 +173,129 @@ namespace Photon.VR.Networking
             }
         }
 
+        // Connection-state messages are handled here (background thread) with plain string lookups,
+        // so JsonUtility is only ever used on the main thread.
+        private void HandleControl(string json)
+        {
+            string type = JsonString(json, "type");
+            if (type == "welcome") { localId = JsonString(json, "id"); connected = true; }
+            else if (type == "peer_joined") { string id = JsonString(json, "id"); lock (peersLock) peers.Add(id); }
+            else if (type == "peer_left") { string id = JsonString(json, "id"); if (id != null) lock (peersLock) peers.Remove(id); }
+            else if (type == "room_count") serverPlayerCount = JsonInt(json, "players", serverPlayerCount);
+            else if (type == "host_left") connected = false;
+        }
+
+        private static string JsonString(string json, string key)
+        {
+            string needle = "\"" + key + "\":\"";
+            int i = json.IndexOf(needle, StringComparison.Ordinal);
+            if (i < 0) return null;
+            i += needle.Length;
+            int j = json.IndexOf('"', i);
+            return j < 0 ? null : json.Substring(i, j - i);
+        }
+
+        private static int JsonInt(string json, string key, int fallback)
+        {
+            string needle = "\"" + key + "\":";
+            int i = json.IndexOf(needle, StringComparison.Ordinal);
+            if (i < 0) return fallback;
+            i += needle.Length;
+            int j = i;
+            while (j < json.Length && (char.IsDigit(json[j]) || json[j] == '-')) j++;
+            return int.TryParse(json.Substring(i, j - i), out int v) ? v : fallback;
+        }
+
         public async void Send(Packet packet)
         {
-            if (!connected || socket == null || packet == null || socket.State != WebSocketState.Open) return;
+            var activeSocket = socket;
+            var cts = cancellation;
+            if (!connected || activeSocket == null || cts == null || cts.IsCancellationRequested || packet == null || activeSocket.State != WebSocketState.Open)
+                return;
+
+            // If the socket is backed up, drop stale high-rate packets instead of queueing them forever.
+            bool droppable = packet.type == "pose" || packet.type == "transform" || packet.type == "audio";
+            if (droppable && Volatile.Read(ref pendingSends) > 48) return;
+            Interlocked.Increment(ref pendingSends);
+            Count(txCounts, packet.type);
+
+            CancellationToken token = cts.Token;
             byte[] bytes = Encoding.UTF8.GetBytes(JsonUtility.ToJson(packet));
             try
             {
-                await sendLock.WaitAsync();
+                await sendLock.WaitAsync(token).ConfigureAwait(false);
                 try
                 {
-                    await socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, cancellation.Token);
+                    if (!connected || token.IsCancellationRequested || activeSocket.State != WebSocketState.Open) return;
+                    await activeSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, token).ConfigureAwait(false);
                 }
                 finally
                 {
                     sendLock.Release();
                 }
             }
+            catch (OperationCanceledException) { }
+            catch (ObjectDisposedException) { }
             catch (Exception ex)
             {
-                Debug.LogWarning("Could not send room packet: " + ex.Message);
+                Debug.LogWarning("[ROOM] Could not send room packet: " + ex.Message);
+            }
+            finally
+            {
+                Interlocked.Decrement(ref pendingSends);
             }
         }
 
-        public bool TryReceive(out Received received) => incoming.TryDequeue(out received);
+        public bool TryReceive(out Received received)
+        {
+            while (incomingRaw.TryDequeue(out RawIn raw))
+            {
+                Packet packet = null;
+                try { packet = JsonUtility.FromJson<Packet>(raw.json); } catch { }
+                if (packet == null) continue;
+                Count(rxCounts, packet.type);
+                received = new Received { packet = packet, peerId = raw.peerId };
+                return true;
+            }
+            received = null;
+            return false;
+        }
+
+        private static void Count(Dictionary<string, int> counts, string type)
+        {
+            type = type ?? "?";
+            counts.TryGetValue(type, out int n);
+            counts[type] = n + 1;
+        }
+
+        // Main thread only. Returns packet counts since the last call and resets them.
+        public string TakeStats()
+        {
+            var sb = new StringBuilder("rx[");
+            foreach (var kv in rxCounts) sb.Append(kv.Key).Append('=').Append(kv.Value).Append(' ');
+            sb.Append("] tx[");
+            foreach (var kv in txCounts) sb.Append(kv.Key).Append('=').Append(kv.Value).Append(' ');
+            sb.Append(']');
+            rxCounts.Clear();
+            txCounts.Clear();
+            return sb.ToString();
+        }
 
         public void Stop()
         {
             connected = false;
-            try { cancellation?.Cancel(); } catch { }
-            try { socket?.Abort(); socket?.Dispose(); } catch { }
-            cancellation?.Dispose();
+            var cts = cancellation;
+            var activeSocket = socket;
             cancellation = null;
             socket = null;
+            try { cts?.Cancel(); } catch { }
+            try { activeSocket?.Abort(); activeSocket?.Dispose(); } catch { }
+            try { cts?.Dispose(); } catch { }
             host = false;
             localId = null;
             serverPlayerCount = 1;
             lock (peersLock) peers.Clear();
-            while (incoming.TryDequeue(out _)) { }
+            while (incomingRaw.TryDequeue(out _)) { }
         }
 
         public void Dispose() => Stop();

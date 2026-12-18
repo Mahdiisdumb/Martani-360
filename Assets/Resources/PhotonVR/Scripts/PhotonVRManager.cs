@@ -32,6 +32,8 @@ namespace Photon.VR
         public bool ConnectOnAwake = true;
         public bool JoinRoomOnConnect = true;
         public bool EnableVoiceChat = true;
+        [Tooltip("If the host leaves (or the relay drops), automatically look for / create a new room after a short delay.")]
+        public bool AutoRejoinOnHostLeft = true;
 
         [NonSerialized] public PhotonVRPlayer LocalPlayer;
         public PeerRoomTransport Transport { get; private set; }
@@ -46,7 +48,18 @@ namespace Photon.VR
         private string queueName;
         private int roomLimit;
         private float nextPoseSend;
+        private string lastPrivateCode;
+        private Coroutine rejoinRoutine;
+        private int listingAttempts = 1;
+        [Tooltip("Logs packet counts sent/received every 5 seconds so you can see what is actually flowing.")]
+        public bool LogNetworkStats = true;
+        private float nextStatsLog;
+        // Host only: latest profile of every peer, so late joiners can be told who is already in the room.
+        private readonly Dictionary<string, PeerRoomTransport.Packet> profileCache = new Dictionary<string, PeerRoomTransport.Packet>();
         private readonly Dictionary<string, PhotonVRPlayer> remotePlayers = new Dictionary<string, PhotonVRPlayer>();
+        private readonly Dictionary<string, string> transformOwners = new Dictionary<string, string>();
+        private readonly Dictionary<string, List<string>> transformRegistrations = new Dictionary<string, List<string>>();
+        private readonly Dictionary<string, PeerRoomTransport.Packet> transformSnapshots = new Dictionary<string, PeerRoomTransport.Packet>();
         private static readonly Dictionary<string, CustomNetworkTransform> trackedTransforms = new Dictionary<string, CustomNetworkTransform>();
 
         [Serializable] private class RoomInfo { public string id; public string code; public string queue; public string version; public int players; public int maxPlayers; }
@@ -54,25 +67,43 @@ namespace Photon.VR
 
         public static void RegisterTransform(CustomNetworkTransform netTransform)
         {
-            if (netTransform != null)
-                trackedTransforms[netTransform.FullNetworkKey] = netTransform;
+            if (netTransform == null) return;
+            string key = netTransform.FullNetworkKey;
+            if (netTransform.RegisteredKey == key && trackedTransforms.TryGetValue(key, out CustomNetworkTransform existing) && existing == netTransform)
+                return;
+
+            UnregisterTransform(netTransform);
+            if (trackedTransforms.TryGetValue(key, out CustomNetworkTransform dup) && dup != null && dup != netTransform)
+                Debug.LogWarning("[NET] Duplicate ObjectId '" + key + "' on '" + netTransform.name + "' and '" + dup.name + "'. Give each networked object a unique ObjectId.");
+            netTransform.RegisteredKey = key;
+            trackedTransforms[key] = netTransform;
+            // A snapshot may have arrived before this object existed; apply the latest one now.
+            if (Manager != null && Manager.transformSnapshots.TryGetValue(key, out PeerRoomTransport.Packet cachedSnapshot))
+                netTransform.ApplySnapshot(cachedSnapshot);
+            if (Manager != null) Manager.RegisterTransformForRoom(netTransform);
         }
 
         public static void UnregisterTransform(CustomNetworkTransform netTransform)
         {
-            if (netTransform != null)
-                trackedTransforms.Remove(netTransform.FullNetworkKey);
+            if (netTransform == null || netTransform.RegisteredKey == null) return;
+            string key = netTransform.RegisteredKey;
+            if (trackedTransforms.TryGetValue(key, out CustomNetworkTransform current) && current == netTransform)
+                trackedTransforms.Remove(key);
+            netTransform.RegisteredKey = null;
+            if (Manager != null) Manager.UnregisterTransformFromRoom(netTransform, key);
         }
 
         private void Start()
         {
             if (Manager != null && Manager != this)
             {
-                Debug.LogError("Only one PhotonVRManager may exist.");
+                Debug.LogWarning("Only one PhotonVRManager may exist; destroying the duplicate.");
                 Destroy(gameObject);
                 return;
             }
             Manager = this;
+            Application.runInBackground = true; // an unfocused window must keep pumping network traffic
+            if (transform.parent != null) transform.SetParent(null, true); // DontDestroyOnLoad only works on root objects
             DontDestroyOnLoad(gameObject);
 
             if (!string.IsNullOrEmpty(PlayerPrefs.GetString("Colour")))
@@ -91,28 +122,39 @@ namespace Photon.VR
 
         private void Update()
         {
-            if (Transport == null) return;
+            PeerRoomTransport transport = Transport;
+            if (transport == null) return;
 
             PeerRoomTransport.Received received;
-            while (Transport.TryReceive(out received))
+            while (transport.TryReceive(out received))
             {
                 HandlePacket(received.packet, received.peerId);
 
-                if (Transport.IsHost && received.packet != null &&
+                // HandlePacket can leave the room (host_left), which disposes the transport.
+                if (Transport != transport) return;
+
+                if (transport.IsHost && received.packet != null &&
                     (received.packet.type == "pose" ||
                      received.packet.type == "profile" ||
-                     received.packet.type == "transform" ||
                      received.packet.type == "audio" ||
-                     received.packet.type == "peer_left"))
+                     received.packet.type == "peer_left" ||
+                     (received.packet.type == "transform" && CanRelayTransform(received.packet))))
                 {
-                    Transport.Send(received.packet);
+                    transport.Send(received.packet);
                 }
             }
 
-            if (Transport.IsConnected && LocalPlayer != null && Time.unscaledTime >= nextPoseSend)
+            if (transport.IsConnected && LocalPlayer != null && Time.unscaledTime >= nextPoseSend)
             {
                 nextPoseSend = Time.unscaledTime + 0.05f;
-                Transport.Send(LocalPlayer.BuildPosePacket());
+                transport.Send(LocalPlayer.BuildPosePacket());
+            }
+
+            if (LogNetworkStats && Time.unscaledTime >= nextStatsLog)
+            {
+                nextStatsLog = Time.unscaledTime + 5f;
+                Debug.Log("[NET] " + transport.TakeStats() + " | connected=" + transport.IsConnected + " host=" + transport.IsHost
+                    + " players=" + transport.PlayerCount + " remotePlayers=" + remotePlayers.Count);
             }
         }
 
@@ -126,6 +168,7 @@ namespace Photon.VR
 
         public void Disconnect()
         {
+            if (rejoinRoutine != null) { StopCoroutine(rejoinRoutine); rejoinRoutine = null; }
             LeaveRoom();
             State = ConnectionState.Disconnected;
         }
@@ -178,8 +221,19 @@ namespace Photon.VR
 
         private IEnumerator FindRoom(string queue, int maxPlayers, string privateCode)
         {
+            int attempts = string.IsNullOrEmpty(privateCode) ? Mathf.Max(1, listingAttempts) : 1;
+            listingAttempts = 1;
             LeaveRoom();
+
+            if (string.IsNullOrWhiteSpace(RelayUrl) || RelayUrl.Contains("YOUR-RAILWAY-APP"))
+            {
+                Debug.LogError("PhotonVRManager: RelayUrl is not set. Put your relay server URL on the PhotonVRManager component (it still has the placeholder value).");
+                State = ConnectionState.Disconnected;
+                yield break;
+            }
+
             State = ConnectionState.JoiningRoom;
+            lastPrivateCode = privateCode;
             queueName = string.IsNullOrEmpty(queue) ? DefaultQueue : queue;
             roomLimit = Mathf.Clamp(maxPlayers, 2, 64);
 
@@ -187,41 +241,52 @@ namespace Photon.VR
             if (!string.IsNullOrEmpty(privateCode)) url += "&code=" + UnityWebRequest.EscapeURL(privateCode);
 
             bool foundRoom = false;
-            using (UnityWebRequest request = UnityWebRequest.Get(url))
+            for (int attempt = 0; attempt < attempts && !foundRoom; attempt++)
             {
-                request.timeout = 8;
-                yield return request.SendWebRequest();
-                if (request.result == UnityWebRequest.Result.Success)
+                if (attempt > 0) yield return new WaitForSecondsRealtime(UnityEngine.Random.Range(0.5f, 1.2f));
+                using (UnityWebRequest request = UnityWebRequest.Get(url))
                 {
-                    RoomList list = JsonUtility.FromJson<RoomList>(request.downloadHandler.text);
-                    if (list != null && list.rooms != null)
+                    request.timeout = 8;
+                    yield return request.SendWebRequest();
+                    if (request.result == UnityWebRequest.Result.Success)
                     {
-                        foreach (RoomInfo room in list.rooms)
+                        // JsonUtility cannot parse a bare top-level array, so wrap one if the relay sends it that way.
+                        string json = request.downloadHandler.text;
+                        if (!string.IsNullOrEmpty(json) && json.TrimStart().StartsWith("["))
+                            json = "{\"rooms\":" + json + "}";
+                        RoomList list = JsonUtility.FromJson<RoomList>(json);
+                        if (list != null && list.rooms != null)
                         {
-                            if (room.players >= room.maxPlayers) continue;
-                            Transport = new PeerRoomTransport();
-                            Task joinTask = Transport.JoinHost(RelayUrl, room.id);
-                            while (!joinTask.IsCompleted && !Transport.HasFailed) yield return null;
-                            if (joinTask.IsFaulted || Transport.HasFailed || !Transport.IsConnected)
+                            foreach (RoomInfo room in list.rooms)
                             {
-                                Debug.LogWarning("Could not join room " + room.id + ": " + Transport.FailureReason);
-                                Transport.Dispose();
-                                Transport = null;
-                                continue;
+                                if (room.players >= room.maxPlayers) continue;
+                                Transport = new PeerRoomTransport();
+                                Task joinTask = Transport.JoinHost(RelayUrl, room.id);
+                                while (!joinTask.IsCompleted && !Transport.HasFailed) yield return null;
+                                if (joinTask.IsFaulted || Transport.HasFailed || !Transport.IsConnected)
+                                {
+                                    Debug.LogWarning("Could not join room " + room.id + ": " + Transport.FailureReason);
+                                    Transport.Dispose();
+                                    Transport = null;
+                                    continue;
+                                }
+                                roomId = room.id;
+                                roomCode = room.code;
+                                CurrentRoom = room.code;
+                                foundRoom = true;
+                                State = ConnectionState.InRoom;
+                                InitializeTransformOwnership();
+                                Debug.Log("PhotonVR: joined room " + room.code + " (" + room.id + ")");
+                                break;
                             }
-                            roomId = room.id;
-                            roomCode = room.code;
-                            CurrentRoom = room.code;
-                            foundRoom = true;
-                            State = ConnectionState.InRoom;
-                            break;
                         }
                     }
+                    else
+                    {
+                        Debug.LogWarning("Room list unavailable: " + request.error);
+                    }
                 }
-                else
-                {
-                    Debug.LogWarning("Room list unavailable: " + request.error);
-                }
+
             }
 
             if (!foundRoom)
@@ -237,7 +302,30 @@ namespace Photon.VR
                     yield break;
                 }
                 State = ConnectionState.InRoom;
+                InitializeTransformOwnership();
+                Debug.Log("PhotonVR: hosting new room " + roomCode);
             }
+        }
+
+        private IEnumerator RejoinAfterDelay(float seconds)
+        {
+            // Jitter so every client doesn't hit the room list at the same instant and each host its own room.
+            yield return new WaitForSecondsRealtime(seconds + UnityEngine.Random.Range(0f, 2.5f));
+            rejoinRoutine = null;
+            if (Transport == null && State != ConnectionState.JoiningRoom)
+            {
+                listingAttempts = 3;
+                yield return FindRoom(queueName, roomLimit > 0 ? roomLimit : DefaultRoomLimit, lastPrivateCode);
+            }
+        }
+
+        private void SendProfilesToNewPeer()
+        {
+            if (Transport == null || !Transport.IsConnected) return;
+            if (LocalPlayer != null) Transport.Send(LocalPlayer.BuildProfilePacket());
+            if (Transport.IsHost)
+                foreach (PeerRoomTransport.Packet cached in profileCache.Values)
+                    Transport.Send(cached);
         }
 
         private bool StartOwnRoom(string requestedCode)
@@ -249,6 +337,190 @@ namespace Photon.VR
             return true;
         }
 
+        public bool HasTransformAuthority(CustomNetworkTransform netTransform)
+        {
+            if (netTransform == null || !IsInRoom || Transport == null) return false;
+            return transformOwners.TryGetValue(netTransform.FullNetworkKey, out string ownerId) && ownerId == Transport.LocalId;
+        }
+
+        public bool HasAnyTransformOwner(CustomNetworkTransform netTransform)
+        {
+            if (netTransform == null) return false;
+            return transformOwners.ContainsKey(netTransform.FullNetworkKey);
+        }
+
+        private void RegisterTransformForRoom(CustomNetworkTransform netTransform)
+        {
+            if (!IsInRoom || netTransform == null || netTransform.IsPlayerOwned) return;
+            string key = netTransform.FullNetworkKey;
+            if (IsHost)
+            {
+                AddTransformRegistrant(key, Transport.LocalId);
+                AssignTransformOwner(key, Transport.LocalId);
+            }
+            else
+            {
+                Transport.Send(new PeerRoomTransport.Packet
+                {
+                    type = "transform_register",
+                    id = Transport.LocalId,
+                    objectId = key
+                });
+            }
+        }
+
+        private void UnregisterTransformFromRoom(CustomNetworkTransform netTransform, string key)
+        {
+            if (!IsInRoom || netTransform == null || netTransform.IsPlayerOwned) return;
+            if (IsHost)
+            {
+                HandleTransformUnregistration(new PeerRoomTransport.Packet { id = Transport.LocalId, objectId = key });
+            }
+            else
+            {
+                Transport.Send(new PeerRoomTransport.Packet
+                {
+                    type = "transform_unregister",
+                    id = Transport.LocalId,
+                    objectId = key
+                });
+            }
+        }
+
+        private void InitializeTransformOwnership()
+        {
+            transformOwners.Clear();
+            transformRegistrations.Clear();
+            transformSnapshots.Clear();
+
+            foreach (CustomNetworkTransform netTransform in trackedTransforms.Values)
+                RegisterTransformForRoom(netTransform);
+        }
+
+        private void HandleTransformRegistration(PeerRoomTransport.Packet packet)
+        {
+            if (string.IsNullOrEmpty(packet.id) || string.IsNullOrEmpty(packet.objectId)) return;
+            AddTransformRegistrant(packet.objectId, packet.id);
+
+            if (trackedTransforms.TryGetValue(packet.objectId, out CustomNetworkTransform localTransform) &&
+                localTransform != null && !localTransform.IsPlayerOwned)
+            {
+                AssignTransformOwner(packet.objectId, Transport.LocalId);
+            }
+            else if (!transformOwners.ContainsKey(packet.objectId))
+            {
+                AssignTransformOwner(packet.objectId, packet.id);
+            }
+            else
+            {
+                SendTransformOwner(packet.objectId, transformOwners[packet.objectId]);
+            }
+        }
+
+        private void HandleTransformUnregistration(PeerRoomTransport.Packet packet)
+        {
+            if (string.IsNullOrEmpty(packet.objectId) || string.IsNullOrEmpty(packet.id)) return;
+            if (transformRegistrations.TryGetValue(packet.objectId, out List<string> registrants))
+            {
+                registrants.Remove(packet.id);
+                if (registrants.Count == 0) transformRegistrations.Remove(packet.objectId);
+            }
+
+            if (!transformOwners.TryGetValue(packet.objectId, out string owner) || owner != packet.id) return;
+
+            if (trackedTransforms.TryGetValue(packet.objectId, out CustomNetworkTransform localTransform) &&
+                localTransform != null && !localTransform.IsPlayerOwned)
+            {
+                AssignTransformOwner(packet.objectId, Transport.LocalId);
+                return;
+            }
+
+            if (transformRegistrations.TryGetValue(packet.objectId, out registrants) && registrants.Count > 0)
+                AssignTransformOwner(packet.objectId, registrants[0]);
+            else
+                AssignTransformOwner(packet.objectId, null);
+        }
+
+        private void RemovePeerTransformRegistrations(string peerId)
+        {
+            List<string> releasedKeys = new List<string>();
+            foreach (KeyValuePair<string, List<string>> item in transformRegistrations)
+            {
+                item.Value.Remove(peerId);
+                if (transformOwners.TryGetValue(item.Key, out string owner) && owner == peerId)
+                    releasedKeys.Add(item.Key);
+            }
+
+            foreach (string key in releasedKeys)
+            {
+                if (trackedTransforms.TryGetValue(key, out CustomNetworkTransform localTransform) &&
+                    localTransform != null && !localTransform.IsPlayerOwned)
+                {
+                    AssignTransformOwner(key, Transport.LocalId);
+                }
+                else if (transformRegistrations.TryGetValue(key, out List<string> registrants) && registrants.Count > 0)
+                {
+                    AssignTransformOwner(key, registrants[0]);
+                }
+                else
+                {
+                    AssignTransformOwner(key, null);
+                }
+            }
+        }
+
+        private void AddTransformRegistrant(string key, string peerId)
+        {
+            if (!transformRegistrations.TryGetValue(key, out List<string> registrants))
+            {
+                registrants = new List<string>();
+                transformRegistrations.Add(key, registrants);
+            }
+            if (!registrants.Contains(peerId)) registrants.Add(peerId);
+        }
+
+        private void AssignTransformOwner(string key, string ownerId)
+        {
+            if (string.IsNullOrEmpty(ownerId)) transformOwners.Remove(key);
+            else transformOwners[key] = ownerId;
+            SendTransformOwner(key, ownerId);
+        }
+
+        private void SendTransformOwner(string key, string ownerId)
+        {
+            Transport.Send(new PeerRoomTransport.Packet
+            {
+                type = "transform_owner",
+                id = Transport.LocalId,
+                objectId = key,
+                ownerId = ownerId
+            });
+        }
+
+        private bool CanRelayTransform(PeerRoomTransport.Packet packet)
+        {
+            if (packet == null || string.IsNullOrEmpty(packet.objectId) || string.IsNullOrEmpty(packet.id)) return false;
+            string playerPrefix = packet.id + ":";
+            if (packet.objectId.StartsWith(playerPrefix, StringComparison.Ordinal)) return true;
+            return transformOwners.TryGetValue(packet.objectId, out string owner) && owner == packet.id;
+        }
+
+        private void SendTransformStateToNewPeer()
+        {
+            if (!IsHost || Transport == null || !Transport.IsConnected) return;
+            foreach (KeyValuePair<string, string> owner in transformOwners)
+            {
+                SendTransformOwner(owner.Key, owner.Value);
+                if (!transformSnapshots.ContainsKey(owner.Key) &&
+                    trackedTransforms.TryGetValue(owner.Key, out CustomNetworkTransform netTransform) &&
+                    netTransform != null && owner.Value == Transport.LocalId)
+                    Transport.Send(netTransform.BuildSnapshotPacket());
+            }
+
+            foreach (PeerRoomTransport.Packet snapshot in transformSnapshots.Values)
+                Transport.Send(snapshot);
+        }
+
         private void HandlePacket(PeerRoomTransport.Packet packet, string peerId)
         {
             if (packet == null) return;
@@ -257,11 +529,44 @@ namespace Photon.VR
             {
                 LeaveRoom();
                 State = ConnectionState.Disconnected;
+                if (AutoRejoinOnHostLeft && JoinRoomOnConnect && rejoinRoutine == null)
+                    rejoinRoutine = StartCoroutine(RejoinAfterDelay(2f));
                 return;
             }
 
+            if (packet.type == "peer_joined")
+            {
+                SendProfilesToNewPeer();
+                SendTransformStateToNewPeer();
+                return;
+            }
+
+            if (packet.type == "transform_register")
+            {
+                if (IsHost) HandleTransformRegistration(packet);
+                return;
+            }
+
+            if (packet.type == "transform_unregister")
+            {
+                if (IsHost) HandleTransformUnregistration(packet);
+                return;
+            }
+
+            if (packet.type == "transform_owner")
+            {
+                if (string.IsNullOrEmpty(packet.ownerId)) transformOwners.Remove(packet.objectId);
+                else transformOwners[packet.objectId] = packet.ownerId;
+                return;
+            }
+
+            if (packet.type == "profile" && IsHost && !string.IsNullOrEmpty(packet.id))
+                profileCache[packet.id] = packet;
+
             if (packet.type == "peer_left")
             {
+                profileCache.Remove(packet.id);
+                if (IsHost) RemovePeerTransformRegistrations(packet.id);
                 if (remotePlayers.TryGetValue(packet.id, out PhotonVRPlayer oldPlayer))
                 {
                     if (oldPlayer != null) Destroy(oldPlayer.gameObject);
@@ -272,7 +577,10 @@ namespace Photon.VR
 
             if (packet.type == "transform")
             {
-                if (!string.IsNullOrEmpty(packet.objectId) && trackedTransforms.TryGetValue(packet.objectId, out CustomNetworkTransform netT))
+                if (Transport != null && !string.IsNullOrEmpty(Transport.LocalId) && packet.id == Transport.LocalId) return;
+                if (!CanRelayTransform(packet)) return;
+                transformSnapshots[packet.objectId] = packet;
+                if (trackedTransforms.TryGetValue(packet.objectId, out CustomNetworkTransform netT))
                     netT.ApplySnapshot(packet);
                 return;
             }
@@ -311,6 +619,10 @@ namespace Photon.VR
             foreach (PhotonVRPlayer player in remotePlayers.Values)
                 if (player != null) Destroy(player.gameObject);
             remotePlayers.Clear();
+            profileCache.Clear();
+            transformOwners.Clear();
+            transformRegistrations.Clear();
+            transformSnapshots.Clear();
             CurrentRoom = null;
             roomId = null;
             roomCode = null;

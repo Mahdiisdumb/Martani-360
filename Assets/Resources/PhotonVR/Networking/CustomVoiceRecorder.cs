@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using PhotonVR.Networking.Diagnostics;
 
 namespace Photon.VR.Networking
 {
@@ -12,8 +13,13 @@ namespace Photon.VR.Networking
         public int SampleRate = 16000;
         public int RingBufferSeconds = 2;
         public float SendInterval = 0.04f;
+        [Tooltip("Cap per packet so a frame hitch can't produce a huge audio packet that stalls the socket.")]
+        public int MaxSamplesPerPacket = 8000;
         [Range(0f, 0.1f)] public float VoiceActivationThreshold = 0.005f;
         public bool TransmitEnabled = true;
+
+        [Header("Diagnostics")]
+        public bool LogSilentGateDrops = false;
 
         private AudioClip micClip;
         private string activeDevice;
@@ -24,15 +30,44 @@ namespace Photon.VR.Networking
         {
             if (Instance != null && Instance != this)
             {
-                Destroy(gameObject);
+                enabled = false;
+                Destroy(this);
                 return;
             }
             Instance = this;
+            if (transform.parent != null) transform.SetParent(null, true); // DontDestroyOnLoad only works on root objects
             DontDestroyOnLoad(gameObject);
         }
 
-        private void OnEnable() => StartRecording();
-        private void OnDisable() => StopRecording();
+        private void Start()
+        {
+            if (Instance == this && micClip == null)
+            {
+                StartRecording();
+            }
+        }
+
+        private void OnEnable()
+        {
+            if (Instance == this && Instance != null)
+            {
+                StartRecording();
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (Instance == this) StopRecording();
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                StopRecording();
+                Instance = null;
+            }
+        }
 
         public void StartRecording()
         {
@@ -40,7 +75,7 @@ namespace Photon.VR.Networking
 
             if (Microphone.devices == null || Microphone.devices.Length == 0)
             {
-                Debug.LogWarning("CustomVoiceRecorder: No microphone detected.");
+                Debug.LogWarning("[PCM] No microphone detected by Unity Microphone.devices.");
                 return;
             }
 
@@ -51,6 +86,8 @@ namespace Photon.VR.Networking
             micClip = Microphone.Start(activeDevice, true, bufferSec, rate);
             lastSamplePos = 0;
             sendTimer = 0f;
+
+            Debug.Log($"[PCM] Started mic '{activeDevice}' | RequestedRate={rate} | ClipFreq={(micClip != null ? micClip.frequency : 0)} | Channels={(micClip != null ? micClip.channels : 0)}");
         }
 
         public void StopRecording()
@@ -66,15 +103,21 @@ namespace Photon.VR.Networking
         private void Update()
         {
             if (!TransmitEnabled || micClip == null || string.IsNullOrEmpty(activeDevice)) return;
-
             if (!Microphone.IsRecording(activeDevice)) return;
 
             var mgr = PhotonVRManager.Manager;
-            if (mgr == null || !mgr.IsInRoom || mgr.Transport == null || !mgr.Transport.IsConnected) return;
+            string peerId = (mgr != null && mgr.Transport != null) ? mgr.Transport.LocalId : "";
+            bool transportReady = mgr != null && mgr.IsInRoom && mgr.Transport != null && mgr.Transport.IsConnected;
 
             sendTimer += Time.unscaledDeltaTime;
             if (sendTimer < SendInterval) return;
             sendTimer = 0f;
+
+            if (!transportReady)
+            {
+                NetLogs.PcmSendStatus(peerId, 0, Array.Empty<byte>(), false);
+                return;
+            }
 
             int currentPos = Microphone.GetPosition(activeDevice);
             int totalSamples = micClip.samples;
@@ -89,6 +132,12 @@ namespace Photon.VR.Networking
                 : (totalSamples - lastSamplePos) + currentPos;
 
             if (count <= 0 || count > totalSamples) return;
+
+            if (count > MaxSamplesPerPacket)
+            {
+                lastSamplePos = (currentPos - MaxSamplesPerPacket + totalSamples) % totalSamples;
+                count = MaxSamplesPerPacket;
+            }
 
             float[] samples = new float[count];
             try
@@ -117,21 +166,28 @@ namespace Photon.VR.Networking
             }
             catch (Exception ex)
             {
-                Debug.LogWarning("CustomVoiceRecorder GetData skipped: " + ex.Message);
+                Debug.LogWarning("[PCM] GetData skipped: " + ex.Message);
                 lastSamplePos = currentPos;
                 return;
             }
 
             lastSamplePos = currentPos;
 
-            // Noise gate check
             float peak = 0f;
             for (int i = 0; i < samples.Length; i++)
             {
                 float abs = Mathf.Abs(samples[i]);
                 if (abs > peak) peak = abs;
             }
-            if (peak < VoiceActivationThreshold) return;
+
+            if (peak < VoiceActivationThreshold)
+            {
+                if (LogSilentGateDrops)
+                {
+                    Debug.Log($"[PCM] Peak {peak:F4} below threshold {VoiceActivationThreshold:F4}; skipped send.");
+                }
+                return;
+            }
 
             byte[] pcm = new byte[samples.Length * 2];
             for (int i = 0; i < samples.Length; i++)
@@ -141,10 +197,12 @@ namespace Photon.VR.Networking
                 pcm[i * 2 + 1] = (byte)((s >> 8) & 0xFF);
             }
 
+            NetLogs.PcmSendStatus(peerId, samples.Length, pcm, true);
+
             mgr.Transport.Send(new PeerRoomTransport.Packet
             {
                 type = "audio",
-                id = mgr.Transport.LocalId,
+                id = peerId,
                 sampleRate = micClip.frequency,
                 audioData = Convert.ToBase64String(pcm)
             });
