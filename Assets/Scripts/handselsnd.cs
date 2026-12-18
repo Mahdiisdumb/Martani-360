@@ -1,23 +1,22 @@
 using UnityEngine;
 
-public class SoundTestSelectorHandTag : MonoBehaviour
+public class SoundTestSelection : MonoBehaviour
 {
     public SoundTestManager manager;
-
-    [Header("Tags")]
+    [Header("Cooldown")]
+    public float inputCooldown = 0.3f;
+    private float lastInputTime = 0f;
+    //no more controllers
+    /*[Header("Tags")]
     public string leftHandTag = "LeftHand";
     public string rightHandTag = "RightHand";
 
     [Header("Layers (optional)")]
     public LayerMask leftLayer;
     public LayerMask rightLayer;
+    */
 
-    [Header("Cooldown")]
-    public float inputCooldown = 0.3f;
-
-    private float lastInputTime = 0f;
-
-    private void OnTriggerEnter(Collider other)
+    public void Next()
     {
         if (Time.time - lastInputTime < inputCooldown)
             return;

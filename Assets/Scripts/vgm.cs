@@ -1,4 +1,3 @@
-
 using System;
 using System.Runtime.InteropServices;
 
@@ -18,7 +17,6 @@ public static class VGMNative
         Internal = -7
     }
 
-    // libvgm playback state flags
     public const uint PLAYSTATE_PLAY = 0x01;
     public const uint PLAYSTATE_END = 0x02;
     public const uint PLAYSTATE_PAUSE = 0x04;
