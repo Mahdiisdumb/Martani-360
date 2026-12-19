@@ -1,10 +1,10 @@
 using UnityEngine;
 using TMPro;
 using System.Collections;
-
 [RequireComponent(typeof(AudioSource))]
 public class VRScoreOnHit : MonoBehaviour
 {
+    //code rot!
     [Header("UI & Audio")]
     public TMP_Text scoreText;
     public GameObject scoreEffectPrefab;
@@ -43,7 +43,7 @@ public class VRScoreOnHit : MonoBehaviour
 
         string discTag = isArenaGoal ? "Disc(Arena)" : "Disc";
         if (!collision.gameObject.CompareTag(discTag)) return;
-
+        //ig
         currentScore += 1;
         if (scoreText) scoreText.text = currentScore.ToString();
 
@@ -51,7 +51,7 @@ public class VRScoreOnHit : MonoBehaviour
         TriggerScoreEffects();
         TriggerAnnouncer(1);
 
-        Debug.Log($"RelicScore → +1 pt | Total: {currentScore}");
+        Debug.Log($"Score → +1 pt | Total: {currentScore}");
     }
 
     void TriggerScoreEffects()
@@ -66,7 +66,7 @@ public class VRScoreOnHit : MonoBehaviour
         if (audioSource && scoreSoundClip) audioSource.PlayOneShot(scoreSoundClip);
         if (scoreText) StartCoroutine(ScoreTextPulse());
 
-        Debug.Log($"RelicBurst → {fx.name} @ {transform.position}");
+        Debug.Log($"Burst → {fx.name} @ {transform.position}");
     }
 
     void TriggerAnnouncer(int points)
@@ -101,7 +101,7 @@ public class VRScoreOnHit : MonoBehaviour
             yield return null;
         }
     }
-
+    //ok ig
     IEnumerator ScoreEffectFlicker(GameObject obj)
     {
         float elapsed = 0f;
@@ -113,7 +113,7 @@ public class VRScoreOnHit : MonoBehaviour
         }
         obj.SetActive(true);
     }
-
+    //for lighting ill use this in hitball OH WAIT ITS THE ECHO VR KNOCK OFF funky EHHHH!
     IEnumerator ScoringCooldown(float delay)
     {
         isScoringDelayed = true;
@@ -127,3 +127,4 @@ public class VRScoreOnHit : MonoBehaviour
         Destroy(obj);
     }
 }
+//vibecode check passed

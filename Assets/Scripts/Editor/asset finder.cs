@@ -127,3 +127,4 @@ public class DirectAssetScanner : EditorWindow
         Debug.Log($"Purged {purged} asset(s).");
     }
 }
+//lowk a dependancy i can leave vibecodded

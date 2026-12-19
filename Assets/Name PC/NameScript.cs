@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
 using Photon.VR;
 using TMPro;
 public class NameScript : MonoBehaviour
@@ -10,11 +9,12 @@ public class NameScript : MonoBehaviour
     public TextMeshPro NameText;
     private void Update()
     {
-        if (NameVar.Length > 12)
+        if (NameVar.Length > 20)
         {
-            NameVar = NameVar.Substring(0, 12);
+            NameVar = NameVar.Substring(0, 20);//20 char limit
         }
         NameText.text = NameVar;
         PhotonVRManager.SetUsername(NameVar);
     }
 }
+//vibecode check passed

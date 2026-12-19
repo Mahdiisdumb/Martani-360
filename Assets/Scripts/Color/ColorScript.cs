@@ -12,7 +12,6 @@ namespace ColorScript
         float TrueRed;
         float TrueBlue;
         float TrueGreen;
-
         void Update()
         {
             TrueRed = Red / 10f;
@@ -23,3 +22,4 @@ namespace ColorScript
         }
     }
 }
+//vibecode check passed

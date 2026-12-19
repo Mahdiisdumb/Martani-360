@@ -11,7 +11,8 @@ public class ChangeTypeCosmetic : MonoBehaviour
     public void changeCosmetic()
     {
         {
-            PhotonVRManager.SetCosmetic(Type, Cosmetic);
+            PhotonVRManager.SetCosmetic(Type, Cosmetic); //what you're supposed to do?
         }
     }
 }
+//Vibecodding check Passed

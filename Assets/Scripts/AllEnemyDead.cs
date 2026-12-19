@@ -33,3 +33,4 @@ public class AllEnemyDead : MonoBehaviour
 
     }
 }
+//vibecode check passed

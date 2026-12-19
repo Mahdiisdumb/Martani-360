@@ -5,12 +5,8 @@ using UnityEngine;
 public class BackspaceScript : MonoBehaviour
 {
     public NameScript NameScript;
-    public string HandTag;
-    private void OnTriggerEnter(Collider other)
+    public void Backspace()
     {
-        if (other.gameObject.transform.tag == HandTag)
-        {
-            NameScript.NameVar = NameScript.NameVar.Remove(NameScript.NameVar.Length - 1);
-        }
+        NameScript.NameVar = NameScript.NameVar.Remove(NameScript.NameVar.Length - 1);
     }
 }

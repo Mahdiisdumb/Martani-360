@@ -1,4 +1,5 @@
-﻿namespace GorillaLocomotion
+﻿//made by fucking lemmingvr i dont need to do shit!
+namespace GorillaLocomotion
 {
     using UnityEngine;
 

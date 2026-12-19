@@ -1,6 +1,6 @@
 using UnityEngine;
 using System.Collections;
-
+//MORE VIBE CODE!!!!!!
 public class RadiusAudioTriggerForHorror : MonoBehaviour
 {
     [Header("Setup")]
@@ -116,8 +116,7 @@ public class RadiusAudioTriggerForHorror : MonoBehaviour
             StopCoroutine(fadeRoutine);
 
 
-        fadeRoutine = StartCoroutine(
-            CrossFade(allAudio[index])
+        fadeRoutine = StartCoroutine(CrossFade(allAudio[index])
         );
     }
 

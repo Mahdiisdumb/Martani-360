@@ -1,4 +1,3 @@
-
 using System;
 using UnityEngine;
 
@@ -23,6 +22,7 @@ public class VGMTestPlayer : MonoBehaviour
 
     private AudioSource audioSource;
     private AudioClip driverClip;
+    private float[] nativeBuffer = Array.Empty<float>();
 
     private bool initialized;
     private bool playing;
@@ -37,7 +37,9 @@ public class VGMTestPlayer : MonoBehaviour
         audioSource.spatialBlend = 0f;
         audioSource.mute = false;
 
+#if !UNITY_WEBGL || UNITY_EDITOR
         CreateDriverClip();
+#endif
     }
 
     private void Start()
@@ -95,6 +97,12 @@ public class VGMTestPlayer : MonoBehaviour
             {
                 uint sampleRate = (uint)AudioSettings.outputSampleRate;
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+                int webSampleRate = VGMWebGLAudio.Init((int)sampleRate);
+                if (webSampleRate > 0)
+                    sampleRate = (uint)webSampleRate;
+#endif
+
                 player = VGMNative.VGM_Create(sampleRate);
 
                 if (player == IntPtr.Zero)
@@ -127,19 +135,32 @@ public class VGMTestPlayer : MonoBehaviour
 
                 initialized = true;
                 playing = true;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+                if (VGMWebGLAudio.Start(player, volume * gain) == 0)
+                {
+                    Debug.LogError("VGM Web Audio bridge could not start.");
+                    playing = false;
+                    initialized = false;
+                    DestroyPlayer();
+                    return;
+                }
+#endif
             }
             catch (Exception e)
             {
-                Debug.LogError("VGM initialization failed: " + e);
+                Debug.LogError("VGM initialization failed. Check that the VGMPlayUnity native plugin was built for this platform and CPU architecture. " + e);
                 DestroyPlayer();
                 return;
             }
         }
 
+#if !UNITY_WEBGL || UNITY_EDITOR
         audioSource.volume = volume;
         audioSource.clip = driverClip;
         audioSource.loop = true;
         audioSource.Play();
+#endif
 
         Debug.Log("Playing VGM: " + vgmFile.name);
     }
@@ -153,6 +174,10 @@ public class VGMTestPlayer : MonoBehaviour
             playing = false;
             initialized = false;
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+            VGMWebGLAudio.Stop();
+#endif
+
             if (player != IntPtr.Zero)
             {
                 VGMNative.VGM_Stop(player);
@@ -164,8 +189,15 @@ public class VGMTestPlayer : MonoBehaviour
             audioSource.clip = null;
     }
 
+#if !UNITY_WEBGL || UNITY_EDITOR
     private void OnAudioFilterRead(float[] data, int channels)
     {
+        if (channels <= 0)
+        {
+            Array.Clear(data, 0, data.Length);
+            return;
+        }
+
         lock (playerLock)
         {
             if (!initialized || !playing || player == IntPtr.Zero)
@@ -174,41 +206,73 @@ public class VGMTestPlayer : MonoBehaviour
                 return;
             }
 
+            int frames = data.Length / channels;
+            if (frames <= 0)
+                return;
+
+            // libvgm always renders stereo. Reuse a temporary stereo buffer
+            // when Unity's output layout is mono or multichannel.
+            float[] stereo = data;
             if (channels != 2)
             {
-                Array.Clear(data, 0, data.Length);
-                return;
-            }
+                int requiredSamples = frames * 2;
+                if (nativeBuffer.Length < requiredSamples)
+                    nativeBuffer = new float[requiredSamples];
 
-            uint frames = (uint)(data.Length / channels);
+                stereo = nativeBuffer;
+            }
 
             uint rendered = VGMNative.VGM_Render(
                 player,
-                data,
-                frames
+                stereo,
+                (uint)frames
             );
 
-            int renderedSamples = (int)(rendered * channels);
+            int renderedFrames = Math.Min((int)rendered, frames);
 
-            if (renderedSamples < data.Length)
+            if (channels == 2)
             {
-                Array.Clear(
-                    data,
-                    renderedSamples,
-                    data.Length - renderedSamples
-                );
+                int renderedSamples = renderedFrames * 2;
+
+                for (int i = 0; i < renderedSamples; i++)
+                    data[i] = Mathf.Clamp(data[i] * gain, -1f, 1f);
+
+                if (renderedSamples < data.Length)
+                    Array.Clear(data, renderedSamples, data.Length - renderedSamples);
+
+                return;
             }
 
-            // Apply gain to the rendered PCM samples.
-            for (int i = 0; i < renderedSamples; i++)
+            int outputIndex = 0;
+            for (int frame = 0; frame < frames; frame++)
             {
-                data[i] *= gain;
+                float left = 0f;
+                float right = 0f;
 
-                // Prevent clipping.
-                data[i] = Mathf.Clamp(data[i], -1f, 1f);
+                if (frame < renderedFrames)
+                {
+                    left = stereo[frame * 2] * gain;
+                    right = stereo[frame * 2 + 1] * gain;
+                }
+
+                if (channels == 1)
+                {
+                    data[outputIndex++] = Mathf.Clamp((left + right) * 0.5f, -1f, 1f);
+                }
+                else
+                {
+                    data[outputIndex++] = Mathf.Clamp(left, -1f, 1f);
+                    data[outputIndex++] = Mathf.Clamp(right, -1f, 1f);
+
+                    // Leave center, LFE, and surround channels silent.
+                    for (int channel = 2; channel < channels; channel++)
+                        data[outputIndex++] = 0f;
+                }
             }
         }
     }
+
+#endif
 
     private void DestroyPlayer()
     {
@@ -227,6 +291,9 @@ public class VGMTestPlayer : MonoBehaviour
         {
             playing = false;
             initialized = false;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            VGMWebGLAudio.Stop();
+#endif
             DestroyPlayer();
         }
 

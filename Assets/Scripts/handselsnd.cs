@@ -20,33 +20,42 @@ public class SoundTestSelection : MonoBehaviour
     {
         if (Time.time - lastInputTime < inputCooldown)
             return;
-
-        // TAG check
-        if (other.CompareTag(leftHandTag))
-        {
-            manager.Prev();
-            lastInputTime = Time.time;
-            return;
-        }
-
-        if (other.CompareTag(rightHandTag))
+        else
         {
             manager.Next();
             lastInputTime = Time.time;
             return;
         }
-
-        // LAYER check
-        if ((leftLayer.value & (1 << other.gameObject.layer)) != 0)
+    }
+    public void Previous()
+    {
+        if (Time.time - lastInputTime < inputCooldown)
+            return;
+        else
         {
             manager.Prev();
             lastInputTime = Time.time;
             return;
         }
-
-        if ((rightLayer.value & (1 << other.gameObject.layer)) != 0)
+    }
+    public void stop()
+    {
+        if (Time.time - lastInputTime < inputCooldown)
+            return;
+        else
         {
-            manager.Next();
+            manager.Stop();
+            lastInputTime = Time.time;
+            return;
+        }
+    }
+    public void Play()
+    {
+        if (Time.time - lastInputTime < inputCooldown)
+            return;
+        else
+        {
+            manager.Play();
             lastInputTime = Time.time;
             return;
         }

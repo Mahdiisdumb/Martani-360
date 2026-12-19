@@ -1,0 +1,326 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\audiotriggerforsmth.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Scripts\\audiotriggerforsmth.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\AudioManager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Scripts\\AudioManager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\asd.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Scripts\\asd.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\applauncher.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Scripts\\applauncher.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\AllEnemyDead.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Scripts\\AllEnemyDead.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\NewGorillaLocomotionScripts\\Surface.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Scripts\\NewGorillaLocomotionScripts\\Surface.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\NewGorillaLocomotionScripts\\Player.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Scripts\\NewGorillaLocomotionScripts\\Player.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Editor\\asset finder.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Scripts\\Editor\\asset finder.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Echo\\score.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Scripts\\Echo\\score.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Echo\\echo movement.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Scripts\\Echo\\echo movement.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Name PC\\AddLetter.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Name PC\\AddLetter.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Echo\\Disc.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Scripts\\Echo\\Disc.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Color\\ColorSet.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Scripts\\Color\\ColorSet.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Color\\ColorScript.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Scripts\\Color\\ColorScript.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Name PC\\NameScript.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Name PC\\NameScript.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Name PC\\BackspaceScript.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Name PC\\BackspaceScript.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Cosmetics\\ChangeTypeCosmetic.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Cosmetics\\ChangeTypeCosmetic.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "audiotriggerforsmth.cs",
+              "DocumentMoniker": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\audiotriggerforsmth.cs",
+              "RelativeDocumentMoniker": "Scripts\\audiotriggerforsmth.cs",
+              "ToolTip": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\audiotriggerforsmth.cs",
+              "RelativeToolTip": "Scripts\\audiotriggerforsmth.cs",
+              "ViewState": "AgIAACQAAAAAAAAAAAAAADsAAAAtAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-19T16:54:16.805Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "AudioManager.cs",
+              "DocumentMoniker": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\AudioManager.cs",
+              "RelativeDocumentMoniker": "Scripts\\AudioManager.cs",
+              "ToolTip": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\AudioManager.cs",
+              "RelativeToolTip": "Scripts\\AudioManager.cs",
+              "ViewState": "AgIAAD8AAAAAAAAAAAAAAEwAAAA3AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-19T16:53:55.577Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "asd.cs",
+              "DocumentMoniker": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\asd.cs",
+              "RelativeDocumentMoniker": "Scripts\\asd.cs",
+              "ToolTip": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\asd.cs",
+              "RelativeToolTip": "Scripts\\asd.cs",
+              "ViewState": "AgIAAAkAAAAAAAAAAAAAACsAAAAXAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-19T16:53:24.661Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "applauncher.cs",
+              "DocumentMoniker": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\applauncher.cs",
+              "RelativeDocumentMoniker": "Scripts\\applauncher.cs",
+              "ToolTip": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\applauncher.cs",
+              "RelativeToolTip": "Scripts\\applauncher.cs",
+              "ViewState": "AgIAABIAAAAAAAAAAAAAACYAAAAZAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-19T16:52:44.148Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "AllEnemyDead.cs",
+              "DocumentMoniker": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\AllEnemyDead.cs",
+              "RelativeDocumentMoniker": "Scripts\\AllEnemyDead.cs",
+              "ToolTip": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\AllEnemyDead.cs",
+              "RelativeToolTip": "Scripts\\AllEnemyDead.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABgAAAAXAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-19T16:52:30.851Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "Surface.cs",
+              "DocumentMoniker": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\NewGorillaLocomotionScripts\\Surface.cs",
+              "RelativeDocumentMoniker": "Scripts\\NewGorillaLocomotionScripts\\Surface.cs",
+              "ToolTip": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\NewGorillaLocomotionScripts\\Surface.cs",
+              "RelativeToolTip": "Scripts\\NewGorillaLocomotionScripts\\Surface.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAANAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-19T16:52:21.806Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "Player.cs",
+              "DocumentMoniker": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\NewGorillaLocomotionScripts\\Player.cs",
+              "RelativeDocumentMoniker": "Scripts\\NewGorillaLocomotionScripts\\Player.cs",
+              "ToolTip": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\NewGorillaLocomotionScripts\\Player.cs",
+              "RelativeToolTip": "Scripts\\NewGorillaLocomotionScripts\\Player.cs",
+              "ViewState": "AgIAABIAAAAAAAAAAAAAAAAAAAAzAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-19T16:51:34.22Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "asset finder.cs",
+              "DocumentMoniker": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Editor\\asset finder.cs",
+              "RelativeDocumentMoniker": "Scripts\\Editor\\asset finder.cs",
+              "ToolTip": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Editor\\asset finder.cs",
+              "RelativeToolTip": "Scripts\\Editor\\asset finder.cs",
+              "ViewState": "AgIAAG8AAAAAAAAAAAAAAIEAAAAqAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-19T16:51:18.301Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 8,
+              "Title": "score.cs",
+              "DocumentMoniker": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Echo\\score.cs",
+              "RelativeDocumentMoniker": "Scripts\\Echo\\score.cs",
+              "ToolTip": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Echo\\score.cs",
+              "RelativeToolTip": "Scripts\\Echo\\score.cs",
+              "ViewState": "AgIAAGEAAAAAAAAAAAAowIEAAAAXAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-19T16:48:50.011Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 9,
+              "Title": "echo movement.cs",
+              "DocumentMoniker": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Echo\\echo movement.cs",
+              "RelativeDocumentMoniker": "Scripts\\Echo\\echo movement.cs",
+              "ToolTip": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Echo\\echo movement.cs",
+              "RelativeToolTip": "Scripts\\Echo\\echo movement.cs",
+              "ViewState": "AgIAAMIAAAAAAAAAAAAUwOEAAAAXAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-19T16:32:19.237Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 11,
+              "Title": "Disc.cs",
+              "DocumentMoniker": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Echo\\Disc.cs",
+              "RelativeDocumentMoniker": "Scripts\\Echo\\Disc.cs",
+              "ToolTip": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Echo\\Disc.cs",
+              "RelativeToolTip": "Scripts\\Echo\\Disc.cs",
+              "ViewState": "AgIAAAwAAAAAAAAAAAAAACkAAAAXAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-19T16:27:02.194Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 12,
+              "Title": "ColorSet.cs",
+              "DocumentMoniker": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Color\\ColorSet.cs",
+              "RelativeDocumentMoniker": "Scripts\\Color\\ColorSet.cs",
+              "ToolTip": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Color\\ColorSet.cs",
+              "RelativeToolTip": "Scripts\\Color\\ColorSet.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABsAAAAXAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-19T16:26:50.384Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 13,
+              "Title": "ColorScript.cs",
+              "DocumentMoniker": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Color\\ColorScript.cs",
+              "RelativeDocumentMoniker": "Scripts\\Color\\ColorScript.cs",
+              "ToolTip": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Scripts\\Color\\ColorScript.cs",
+              "RelativeToolTip": "Scripts\\Color\\ColorScript.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABgAAAAXAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-19T16:26:27.82Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 14,
+              "Title": "NameScript.cs",
+              "DocumentMoniker": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Name PC\\NameScript.cs",
+              "RelativeDocumentMoniker": "Name PC\\NameScript.cs",
+              "ToolTip": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Name PC\\NameScript.cs",
+              "RelativeToolTip": "Name PC\\NameScript.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAIAAAASAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-19T16:24:45.464Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 15,
+              "Title": "BackspaceScript.cs",
+              "DocumentMoniker": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Name PC\\BackspaceScript.cs",
+              "RelativeDocumentMoniker": "Name PC\\BackspaceScript.cs",
+              "ToolTip": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Name PC\\BackspaceScript.cs",
+              "RelativeToolTip": "Name PC\\BackspaceScript.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAcAAAAbAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-19T16:23:56.307Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 10,
+              "Title": "AddLetter.cs",
+              "DocumentMoniker": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Name PC\\AddLetter.cs",
+              "RelativeDocumentMoniker": "Name PC\\AddLetter.cs",
+              "ToolTip": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Name PC\\AddLetter.cs",
+              "RelativeToolTip": "Name PC\\AddLetter.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAAlAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-19T16:23:16.586Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 16,
+              "Title": "ChangeTypeCosmetic.cs",
+              "DocumentMoniker": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Cosmetics\\ChangeTypeCosmetic.cs",
+              "RelativeDocumentMoniker": "Cosmetics\\ChangeTypeCosmetic.cs",
+              "ToolTip": "C:\\Users\\Mahdi\\source\\repos\\Martani-360\\Assets\\Cosmetics\\ChangeTypeCosmetic.cs",
+              "RelativeToolTip": "Cosmetics\\ChangeTypeCosmetic.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABEAAAAaAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-19T16:22:15.605Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

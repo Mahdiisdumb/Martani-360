@@ -1,5 +1,5 @@
 using UnityEngine;
-
+//yea this is the fucking variable
 public class VRPhysicsHand : MonoBehaviour
 {
     public Transform target;
@@ -41,3 +41,4 @@ public class VRPhysicsHand : MonoBehaviour
         previousPosition = currentPosition;
     }
 }
+//vibecode check passed
