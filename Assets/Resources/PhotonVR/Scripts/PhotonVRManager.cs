@@ -26,7 +26,7 @@ namespace Photon.VR
         private string RelayUrl = "https://codename360serverapi.up.railway.app/";
         public string DefaultQueue = "Default";
         public int DefaultRoomLimit = 20;
-        private string GameVersion = /*VERSION FROM UNITY*/ Application.version;
+        public static string GameVersion = "1"; //actually server version but whatever
 
         [Header("Startup")]
         public bool ConnectOnAwake = true;
@@ -41,7 +41,7 @@ namespace Photon.VR
         public bool IsInRoom => Transport != null && Transport.IsConnected;
         public bool IsHost => Transport != null && Transport.IsHost;
         public int PlayerCount => Transport == null ? 0 : Transport.PlayerCount;
-
+        private float nextAutoRoomSearch;
         private ConnectionState State = ConnectionState.Disconnected;
         private string roomId;
         private string roomCode;
@@ -122,15 +122,29 @@ namespace Photon.VR
 
         private void Update()
         {
+            // Automatically find a room if we're disconnected.
+            if (JoinRoomOnConnect &&
+                State != ConnectionState.Disconnected &&
+                State != ConnectionState.JoiningRoom &&
+                !IsInRoom &&
+                Time.unscaledTime >= nextAutoRoomSearch)
+            {
+                nextAutoRoomSearch = Time.unscaledTime + 2f;
+
+                Debug.Log("[NET] Not connected to a room. Automatically searching...");
+
+                JoinRandomRoom(DefaultQueue, DefaultRoomLimit);
+            }
+
             PeerRoomTransport transport = Transport;
             if (transport == null) return;
 
             PeerRoomTransport.Received received;
+
             while (transport.TryReceive(out received))
             {
                 HandlePacket(received.packet, received.peerId);
 
-                // HandlePacket can leave the room (host_left), which disposes the transport.
                 if (Transport != transport) return;
 
                 if (transport.IsHost && received.packet != null &&
@@ -144,7 +158,8 @@ namespace Photon.VR
                 }
             }
 
-            if (transport.IsConnected && LocalPlayer != null && Time.unscaledTime >= nextPoseSend)
+            if (transport.IsConnected && LocalPlayer != null &&
+                Time.unscaledTime >= nextPoseSend)
             {
                 nextPoseSend = Time.unscaledTime + 0.05f;
                 transport.Send(LocalPlayer.BuildPosePacket());
@@ -153,8 +168,12 @@ namespace Photon.VR
             if (LogNetworkStats && Time.unscaledTime >= nextStatsLog)
             {
                 nextStatsLog = Time.unscaledTime + 5f;
-                Debug.Log("[NET] " + transport.TakeStats() + " | connected=" + transport.IsConnected + " host=" + transport.IsHost
-                    + " players=" + transport.PlayerCount + " remotePlayers=" + remotePlayers.Count);
+
+                Debug.Log("[NET] " + transport.TakeStats() +
+                    " | connected=" + transport.IsConnected +
+                    " host=" + transport.IsHost +
+                    " players=" + transport.PlayerCount +
+                    " remotePlayers=" + remotePlayers.Count);
             }
         }
 

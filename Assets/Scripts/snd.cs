@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
-
 public class SoundTestManager : MonoBehaviour
 {
     public enum SoundType
@@ -11,82 +10,50 @@ public class SoundTestManager : MonoBehaviour
         MIDI,
         VGM
     }
-
     [Serializable]
     public class SoundEntry
     {
         public SoundType type;
-
-        [Header("Audio")]
         public AudioClip audioClip;
-
-        [Header("MIDI")]
         public TextAsset midiFile;
-
-        [Header("VGM")]
         public TextAsset vgmFile;
     }
-
-    [Header("Playlist")]
     public List<SoundEntry> sounds = new List<SoundEntry>();
-
-    [Header("MIDI SoundFont")]
     public TextAsset soundFont;
-
-    [Header("UI")]
     public TextMeshProUGUI label;
     public TextMeshProUGUI label2;
-
-    [Header("Audio Player")]
     public AudioSource source;
-
-    [Header("MIDI Player")]
     public UnityMidiSoundFontPlayer midiPlayer;
-
-    [Header("VGM Player")]
     public VGMTestPlayer vgmPlayer;
-
     private readonly List<string> labels = new List<string>();
-
     private int index;
-
     private void Awake()
     {
         if (source == null)
             source = GetComponent<AudioSource>();
-
         if (source == null)
             source = gameObject.AddComponent<AudioSource>();
-
         source.playOnAwake = false;
         source.spatialBlend = 0f;
         source.volume = 1f;
         source.mute = false;
         source.loop = false;
-
         if (midiPlayer == null)
             midiPlayer = GetComponent<UnityMidiSoundFontPlayer>();
-
         if (midiPlayer == null)
             midiPlayer = gameObject.AddComponent<UnityMidiSoundFontPlayer>();
-
         if (vgmPlayer == null)
             Debug.LogError("VGMTestPlayer reference is missing.");
-
         midiPlayer.Initialize();
-
         GenerateLabels();
         UpdateUI();
     }
-
     private void GenerateLabels()
     {
         labels.Clear();
-
         for (int i = 0; i < sounds.Count; i++)
             labels.Add(ConvertToSoundTestLabel(i));
     }
-
     private string ConvertToSoundTestLabel(int i)
     {
         if (i < 10)
