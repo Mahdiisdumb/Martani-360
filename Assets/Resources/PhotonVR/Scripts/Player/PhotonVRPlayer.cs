@@ -33,8 +33,8 @@ namespace Photon.VR.Player
 
         private bool isLocal;
         private string networkId;
-        private string playerName = "Player";
-        private Color playerColour = Color.white;
+        public string playerName = "Player";
+        public Color playerColour = Color.white;
         private Dictionary<string, string> playerCosmetics = new Dictionary<string, string>();
 
         private bool hasRemotePoseTarget;
