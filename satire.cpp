@@ -1,5 +1,5 @@
 #include <iostream>
-
+#include <string>
 int main() {
     std::string gamestat = "Peak ";
 std::string graphics = "ass on android, peak on win32 ";
