@@ -30,8 +30,11 @@ namespace taging
             RelayGameEvents.OnRpcReceived += HandleRpc;
         }
 
+        private Color colourBeforeTag = Color.white;
+
         private void Start()
         {
+            if (PhotonVRManager.Manager != null) colourBeforeTag = PhotonVRManager.Manager.Colour;
             StartCoroutine(InitializeTaggerRoutine());
         }
 
@@ -62,10 +65,11 @@ namespace taging
 
             if (colors != null)
             {
-                colors.Red = 1f;
-                colors.Green = 1f;
-                colors.Blue = 1f;
-                Debug.Log("TagManager disabled — player color reset to white.");
+                colors.Red = colourBeforeTag.r * 10f;
+                colors.Green = colourBeforeTag.g * 10f;
+                colors.Blue = colourBeforeTag.b * 10f;
+                PhotonVRManager.SetColour(colourBeforeTag);
+                Debug.Log("TagManager disabled — player color restored.");
             }
         }
 

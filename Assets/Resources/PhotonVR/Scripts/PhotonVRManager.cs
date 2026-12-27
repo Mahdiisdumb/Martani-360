@@ -41,7 +41,6 @@ namespace Photon.VR
         public bool IsInRoom => Transport != null && Transport.IsConnected;
         public bool IsHost => Transport != null && Transport.IsHost;
         public int PlayerCount => Transport == null ? 0 : Transport.PlayerCount;
-        private float nextAutoRoomSearch;
         private ConnectionState State = ConnectionState.Disconnected;
         private string roomId;
         private string roomCode;
@@ -50,7 +49,17 @@ namespace Photon.VR
         private float nextPoseSend;
         private string lastPrivateCode;
         private Coroutine rejoinRoutine;
-        private int listingAttempts = 1;
+        private Coroutine joinRoutine;
+        private PeerRoomTransport pendingTransport; // still connecting, not yet the active room
+        public string CurrentQueue => queueName;
+        [Tooltip("How long the saved room name must stay unchanged before switching to it")]
+        public float RoomSwitchDelay = 3f;
+        private float nextPrefsCheck;
+        private string appliedName;
+        private string seenRoom;
+        private float roomChangedAt;
+        private bool roomPending;
+        private bool connectRequested;
         [Tooltip("Logs packet counts sent/received every 5 seconds so you can see what is actually flowing.")]
         public bool LogNetworkStats = true;
         private float nextStatsLog;
@@ -93,10 +102,15 @@ namespace Photon.VR
             if (Manager != null) Manager.UnregisterTransformFromRoom(netTransform, key);
         }
 
-        private void Start()
+        // Awake, not Start: other scripts (rig binder etc.) read Manager in their own Start.
+        private void Awake()
         {
             if (Manager != null && Manager != this)
             {
+                // A newly loaded scene brought its own manager: hand its rig to the persistent one.
+                if (Head != null) Manager.Head = Head;
+                if (LeftHand != null) Manager.LeftHand = LeftHand;
+                if (RightHand != null) Manager.RightHand = RightHand;
                 Debug.LogWarning("Only one PhotonVRManager may exist; destroying the duplicate.");
                 Destroy(gameObject);
                 return;
@@ -106,8 +120,9 @@ namespace Photon.VR
             if (transform.parent != null) transform.SetParent(null, true); // DontDestroyOnLoad only works on root objects
             DontDestroyOnLoad(gameObject);
 
-            if (!string.IsNullOrEmpty(PlayerPrefs.GetString("Colour")))
-                Colour = JsonUtility.FromJson<Color>(PlayerPrefs.GetString("Colour"));
+            Colour = GetColour(); // saved value, or the inspector value if nothing is saved
+            appliedName = PlayerPrefs.GetString("Username", "Player");
+            seenRoom = GetRoom();
             if (!string.IsNullOrEmpty(PlayerPrefs.GetString("Cosmetics")))
                 Cosmetics = PhotonVRValueSaver.GetDictionary("Cosmetics");
 
@@ -116,25 +131,62 @@ namespace Photon.VR
                 var voiceObj = new GameObject("CustomVoiceRecorder");
                 voiceObj.AddComponent<CustomVoiceRecorder>();
             }
+        }
 
-            if (ConnectOnAwake) Connect();
+        private void Start()
+        {
+            if (Manager == this && ConnectOnAwake) Connect();
+        }
+
+        // These work before the manager exists, because PlayerPrefs is the source of truth.
+        public static Color GetColour()
+        {
+            string json = PlayerPrefs.GetString("Colour", "");
+            if (!string.IsNullOrEmpty(json)) return JsonUtility.FromJson<Color>(json);
+            return Manager != null ? Manager.Colour : Color.white;
+        }
+
+        public static string GetRoom()
+        {
+            string room = PlayerPrefs.GetString("RoomName", "");
+            if (!string.IsNullOrEmpty(room)) return room;
+            return Manager != null ? Manager.DefaultQueue : "Default";
+        }
+
+        // Picks up anything the keyboard scripts saved while the game is running.
+        private void ApplySavedPrefs()
+        {
+            if (Time.unscaledTime < nextPrefsCheck) return;
+            nextPrefsCheck = Time.unscaledTime + 0.25f;
+
+            SetColour(GetColour()); // does nothing if unchanged
+
+            string savedName = PlayerPrefs.GetString("Username", "Player");
+            if (savedName != appliedName)
+            {
+                appliedName = savedName;
+                if (LocalPlayer != null) LocalPlayer.SetProfile(savedName, Colour, Cosmetics);
+            }
+
+            string room = GetRoom();
+            if (room != seenRoom)
+            {
+                seenRoom = room;
+                roomChangedAt = Time.unscaledTime;
+                roomPending = true;
+            }
+
+            // Wait for typing to stop, so "ABC" doesn't join "A" and then "AB".
+            if (!roomPending || Time.unscaledTime - roomChangedAt < RoomSwitchDelay) return;
+            roomPending = false;
+            bool alreadyThere = room == queueName && (IsInRoom || State == ConnectionState.JoiningRoom);
+            if (connectRequested && JoinRoomOnConnect && !alreadyThere)
+                JoinRandomRoom(room, DefaultRoomLimit);
         }
 
         private void Update()
         {
-            // Automatically find a room if we're disconnected.
-            if (JoinRoomOnConnect &&
-                State != ConnectionState.Disconnected &&
-                State != ConnectionState.JoiningRoom &&
-                !IsInRoom &&
-                Time.unscaledTime >= nextAutoRoomSearch)
-            {
-                nextAutoRoomSearch = Time.unscaledTime + 2f;
-
-                Debug.Log("[NET] Not connected to a room. Automatically searching...");
-
-                JoinRandomRoom(DefaultQueue, DefaultRoomLimit);
-            }
+            ApplySavedPrefs();
 
             PeerRoomTransport transport = Transport;
             if (transport == null) return;
@@ -151,6 +203,7 @@ namespace Photon.VR
                     (received.packet.type == "pose" ||
                      received.packet.type == "profile" ||
                      received.packet.type == "audio" ||
+                     received.packet.type == "rpc" ||
                      received.packet.type == "peer_left" ||
                      (received.packet.type == "transform" && CanRelayTransform(received.packet))))
                 {
@@ -158,7 +211,14 @@ namespace Photon.VR
                 }
             }
 
-            if (transport.IsConnected && LocalPlayer != null &&
+            // The socket can die without a host_left message ever arriving.
+            if (!transport.IsConnected)
+            {
+                HandleRoomLost();
+                return;
+            }
+
+            if (LocalPlayer != null &&
                 Time.unscaledTime >= nextPoseSend)
             {
                 nextPoseSend = Time.unscaledTime + 0.05f;
@@ -180,31 +240,30 @@ namespace Photon.VR
         public static bool Connect()
         {
             if (Manager == null) return false;
+            Manager.connectRequested = true;
             Manager.State = ConnectionState.Connected;
-            if (Manager.JoinRoomOnConnect) JoinRandomRoom(Manager.DefaultQueue, Manager.DefaultRoomLimit);
+            if (Manager.JoinRoomOnConnect) JoinRandomRoom(GetRoom(), Manager.DefaultRoomLimit);
             return true;
         }
 
-        public void Disconnect()
-        {
-            if (rejoinRoutine != null) { StopCoroutine(rejoinRoutine); rejoinRoutine = null; }
-            LeaveRoom();
-            State = ConnectionState.Disconnected;
-        }
+        // Stays out of rooms until Connect() or one of the Join methods is called again.
+        public void Disconnect() => LeaveRoom();
 
         public static void SetUsername(string name)
         {
-            if (Manager == null) return;
+            if (string.IsNullOrWhiteSpace(name)) return;
             PlayerPrefs.SetString("Username", name);
+            if (Manager == null) return;
+            Manager.appliedName = name;
             if (Manager.LocalPlayer != null)
                 Manager.LocalPlayer.SetProfile(name, Manager.Colour, Manager.Cosmetics);
         }
 
         public static void SetColour(Color colour)
         {
-            if (Manager == null) return;
+            PlayerPrefs.SetString("Colour", JsonUtility.ToJson(colour)); // saved even before the manager exists
+            if (Manager == null || Manager.Colour == colour) return; // don't flood the relay with identical profiles
             Manager.Colour = colour;
-            PlayerPrefs.SetString("Colour", JsonUtility.ToJson(colour));
             if (Manager.LocalPlayer != null)
                 Manager.LocalPlayer.SetProfile(PlayerPrefs.GetString("Username", "Player"), colour, Manager.Cosmetics);
         }
@@ -229,20 +288,36 @@ namespace Photon.VR
 
         public static void JoinRandomRoom(string queue, int maxPlayers)
         {
-            if (Manager != null) Manager.StartCoroutine(Manager.FindRoom(queue, maxPlayers, null));
+            if (Manager != null) Manager.StartJoin(queue, maxPlayers, null, 1);
         }
         public static void JoinRandomRoom(string queue) => JoinRandomRoom(queue, Manager == null ? 16 : Manager.DefaultRoomLimit);
         public static void JoinPrivateRoom(string code, int maxPlayers)
         {
-            if (Manager != null) Manager.StartCoroutine(Manager.FindRoom(Manager.DefaultQueue, maxPlayers, code));
+            if (Manager != null) Manager.StartJoin(Manager.DefaultQueue, maxPlayers, code, 1);
         }
         public static void JoinPrivateRoom(string code) => JoinPrivateRoom(code, Manager == null ? 16 : Manager.DefaultRoomLimit);
 
-        private IEnumerator FindRoom(string queue, int maxPlayers, string privateCode)
+        // Single entry point for joining: whatever was happening before is cancelled first,
+        // so two join coroutines can never fight over the same Transport.
+        private void StartJoin(string queue, int maxPlayers, string privateCode, int listAttempts)
         {
-            int attempts = string.IsNullOrEmpty(privateCode) ? Mathf.Max(1, listingAttempts) : 1;
-            listingAttempts = 1;
-            LeaveRoom();
+            CancelJoin();
+            TearDownRoom();
+            connectRequested = true;
+            State = ConnectionState.JoiningRoom;
+            joinRoutine = StartCoroutine(FindRoom(queue, maxPlayers, privateCode, listAttempts));
+        }
+
+        private void CancelJoin()
+        {
+            if (rejoinRoutine != null) { StopCoroutine(rejoinRoutine); rejoinRoutine = null; }
+            if (joinRoutine != null) { StopCoroutine(joinRoutine); joinRoutine = null; }
+            if (pendingTransport != null) { pendingTransport.Dispose(); pendingTransport = null; }
+        }
+
+        private IEnumerator FindRoom(string queue, int maxPlayers, string privateCode, int listAttempts)
+        {
+            int attempts = string.IsNullOrEmpty(privateCode) ? Mathf.Max(1, listAttempts) : 1;
 
             if (string.IsNullOrWhiteSpace(RelayUrl) || RelayUrl.Contains("YOUR-RAILWAY-APP"))
             {
@@ -251,7 +326,6 @@ namespace Photon.VR
                 yield break;
             }
 
-            State = ConnectionState.JoiningRoom;
             lastPrivateCode = privateCode;
             queueName = string.IsNullOrEmpty(queue) ? DefaultQueue : queue;
             roomLimit = Mathf.Clamp(maxPlayers, 2, 64);
@@ -279,16 +353,20 @@ namespace Photon.VR
                             foreach (RoomInfo room in list.rooms)
                             {
                                 if (room.players >= room.maxPlayers) continue;
-                                Transport = new PeerRoomTransport();
-                                Task joinTask = Transport.JoinHost(RelayUrl, room.id);
-                                while (!joinTask.IsCompleted && !Transport.HasFailed) yield return null;
-                                if (joinTask.IsFaulted || Transport.HasFailed || !Transport.IsConnected)
+                                // Never cross queues, even if the relay returns more than was asked for.
+                                if (!string.IsNullOrEmpty(room.queue) && !string.Equals(room.queue, queueName, StringComparison.OrdinalIgnoreCase)) continue;
+                                PeerRoomTransport candidate = new PeerRoomTransport();
+                                pendingTransport = candidate;
+                                Task joinTask = candidate.JoinHost(RelayUrl, room.id);
+                                while (!joinTask.IsCompleted && !candidate.HasFailed) yield return null;
+                                pendingTransport = null;
+                                if (joinTask.IsFaulted || candidate.HasFailed || !candidate.IsConnected)
                                 {
-                                    Debug.LogWarning("Could not join room " + room.id + ": " + Transport.FailureReason);
-                                    Transport.Dispose();
-                                    Transport = null;
+                                    Debug.LogWarning("Could not join room " + room.id + ": " + candidate.FailureReason);
+                                    candidate.Dispose();
                                     continue;
                                 }
+                                Transport = candidate;
                                 roomId = room.id;
                                 roomCode = room.code;
                                 CurrentRoom = room.code;
@@ -310,16 +388,24 @@ namespace Photon.VR
 
             if (!foundRoom)
             {
-                if (!StartOwnRoom(privateCode)) yield break;
-                Task hostTask = Transport.StartHost(RelayUrl, roomId, queueName, GameVersion, roomCode, roomLimit, !string.IsNullOrEmpty(privateCode));
-                while (!hostTask.IsCompleted && !Transport.HasFailed) yield return null;
-                if (hostTask.IsFaulted || Transport.HasFailed || !Transport.IsConnected)
+                PeerRoomTransport hosting = new PeerRoomTransport();
+                pendingTransport = hosting;
+                string newId = Guid.NewGuid().ToString("N");
+                string newCode = string.IsNullOrEmpty(privateCode) ? CreateRoomCode() : privateCode;
+                Task hostTask = hosting.StartHost(RelayUrl, newId, queueName, GameVersion, newCode, roomLimit, !string.IsNullOrEmpty(privateCode));
+                while (!hostTask.IsCompleted && !hosting.HasFailed) yield return null;
+                pendingTransport = null;
+                if (hostTask.IsFaulted || hosting.HasFailed || !hosting.IsConnected)
                 {
-                    Debug.LogError("Could not create hosted room: " + Transport.FailureReason);
-                    LeaveRoom();
+                    Debug.LogError("Could not create hosted room: " + hosting.FailureReason);
+                    hosting.Dispose();
                     State = ConnectionState.Disconnected;
                     yield break;
                 }
+                Transport = hosting;
+                roomId = newId;
+                roomCode = newCode;
+                CurrentRoom = newCode;
                 State = ConnectionState.InRoom;
                 InitializeTransformOwnership();
                 Debug.Log("PhotonVR: hosting new room " + roomCode);
@@ -332,10 +418,7 @@ namespace Photon.VR
             yield return new WaitForSecondsRealtime(seconds + UnityEngine.Random.Range(0f, 2.5f));
             rejoinRoutine = null;
             if (Transport == null && State != ConnectionState.JoiningRoom)
-            {
-                listingAttempts = 3;
-                yield return FindRoom(queueName, roomLimit > 0 ? roomLimit : DefaultRoomLimit, lastPrivateCode);
-            }
+                StartJoin(queueName, roomLimit > 0 ? roomLimit : DefaultRoomLimit, lastPrivateCode, 3);
         }
 
         private void SendProfilesToNewPeer()
@@ -345,15 +428,6 @@ namespace Photon.VR
             if (Transport.IsHost)
                 foreach (PeerRoomTransport.Packet cached in profileCache.Values)
                     Transport.Send(cached);
-        }
-
-        private bool StartOwnRoom(string requestedCode)
-        {
-            Transport = new PeerRoomTransport();
-            roomId = Guid.NewGuid().ToString("N");
-            roomCode = string.IsNullOrEmpty(requestedCode) ? CreateRoomCode() : requestedCode;
-            CurrentRoom = roomCode;
-            return true;
         }
 
         public bool HasTransformAuthority(CustomNetworkTransform netTransform)
@@ -546,10 +620,13 @@ namespace Photon.VR
 
             if (packet.type == "host_left")
             {
-                LeaveRoom();
-                State = ConnectionState.Disconnected;
-                if (AutoRejoinOnHostLeft && JoinRoomOnConnect && rejoinRoutine == null)
-                    rejoinRoutine = StartCoroutine(RejoinAfterDelay(2f));
+                HandleRoomLost();
+                return;
+            }
+
+            if (packet.type == "rpc")
+            {
+                if (Transport != null && packet.id != Transport.LocalId) RelayGameEvents.DispatchIncomingRpc(packet);
                 return;
             }
 
@@ -605,6 +682,7 @@ namespace Photon.VR
             }
 
             if (packet.type != "pose" && packet.type != "profile" && packet.type != "audio") return;
+            if (string.IsNullOrEmpty(packet.id)) return;
             if (Transport != null && packet.id == Transport.LocalId) return;
 
             if (!remotePlayers.TryGetValue(packet.id, out PhotonVRPlayer player) || player == null)
@@ -616,6 +694,7 @@ namespace Photon.VR
                     return;
                 }
                 GameObject instance = Instantiate(prefab);
+                DontDestroyOnLoad(instance); // now, so a scene load this frame can't delete it
                 player = instance.GetComponent<PhotonVRPlayer>();
                 player.SetRemote(packet.id);
                 remotePlayers[packet.id] = player;
@@ -631,7 +710,22 @@ namespace Photon.VR
             }
         }
 
+        private void HandleRoomLost()
+        {
+            TearDownRoom();
+            State = ConnectionState.Disconnected;
+            if (AutoRejoinOnHostLeft && JoinRoomOnConnect && rejoinRoutine == null)
+                rejoinRoutine = StartCoroutine(RejoinAfterDelay(2f));
+        }
+
         public void LeaveRoom()
+        {
+            CancelJoin();
+            TearDownRoom();
+            State = ConnectionState.Disconnected;
+        }
+
+        private void TearDownRoom()
         {
             if (Transport != null) Transport.Dispose();
             Transport = null;
@@ -650,14 +744,13 @@ namespace Photon.VR
                 Destroy(LocalPlayer.gameObject);
                 LocalPlayer = null;
             }
-            State = ConnectionState.Connected;
         }
 
         private string CreateRoomCode() => UnityEngine.Random.Range(10000, 99999).ToString();
         public static void SwitchScenes(int sceneIndex, int maxPlayers) { SceneManager.LoadScene(sceneIndex); JoinRandomRoom(sceneIndex.ToString(), maxPlayers); }
         public static void SwitchScenes(int sceneIndex) { SceneManager.LoadScene(sceneIndex); JoinRandomRoom(sceneIndex.ToString(), Manager.DefaultRoomLimit); }
-        private void OnApplicationQuit() { if (Transport != null) Transport.Dispose(); }
-        private void OnDestroy() { if (Manager == this) Manager = null; if (Transport != null) Transport.Dispose(); }
+        private void OnApplicationQuit() { pendingTransport?.Dispose(); Transport?.Dispose(); }
+        private void OnDestroy() { if (Manager == this) Manager = null; pendingTransport?.Dispose(); Transport?.Dispose(); }
     }
 
     public enum ConnectionState { Disconnected, Connecting, Connected, JoiningRoom, InRoom }

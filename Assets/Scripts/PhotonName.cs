@@ -13,6 +13,7 @@ public class PhotonName : MonoBehaviour
     private void Start()
     {
         lastUsername = PlayerPrefs.GetString(UsernameKey, "Player");
+        lastUsername = outputText.text;
     }
     //load it duh
     private void Update()
@@ -21,6 +22,8 @@ public class PhotonName : MonoBehaviour
             return;
         //meaning an empty username is BS
         string username = keyboard.typedString;
+        if (string.IsNullOrWhiteSpace(username))
+            return; // an empty box must not wipe the saved name
         outputText.text = username;
         //redundant ig? but i think i need this
         if (username == lastUsername)

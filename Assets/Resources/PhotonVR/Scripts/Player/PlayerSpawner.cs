@@ -10,8 +10,18 @@ namespace Photon.VR.Player
         private GameObject playerObject;
         private bool spawned;
 
+        private static PlayerSpawner instance;
+
         private void Awake()
         {
+            // Reloading a scene must not add a second spawner (and a second local player).
+            if (instance != null && instance != this)
+            {
+                enabled = false;
+                Destroy(this);
+                return;
+            }
+            instance = this;
             if (transform.parent != null) transform.SetParent(null, true); // DontDestroyOnLoad only works on root objects
             DontDestroyOnLoad(gameObject);
         }

@@ -3,7 +3,6 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Photon.VR;
-using Photon.VR.Player;
 
 public class PhotonVRDisconnector : MonoBehaviour
 {
@@ -31,30 +30,11 @@ public class PhotonVRDisconnector : MonoBehaviour
 
         if (manager != null)
         {
-            // Prevent the manager from automatically joining another room.
-            manager.JoinRoomOnConnect = false;
-            manager.AutoRejoinOnHostLeft = false;
-
-            // Stop local player synchronization.
-            PhotonVRPlayer player = manager.LocalPlayer;
-
-            if (player != null)
-            {
-                player.enabled = false;
-                Debug.Log("[NET] Local player synchronization disabled.");
-            }
-
-            // Clear VR rig references.
-            manager.Head = null;
-            manager.LeftHand = null;
-            manager.RightHand = null;
-
-            Debug.Log("[NET] VR rig references cleared.");
-
-            // Stop room connection and dispose of transport.
+            // Leave the room, then delete the manager. The next scene that has one starts fresh
+            // and reads room, name and colour from PlayerPrefs.
             manager.Disconnect();
-
-            Debug.Log("[NET] Relay disconnected safely.");
+            Destroy(manager.gameObject);
+            Debug.Log("[NET] Disconnected and removed PhotonVRManager.");
         }
         else
         {
@@ -79,5 +59,7 @@ public class PhotonVRDisconnector : MonoBehaviour
 
             yield return operation;
         }
+
+        isDisconnecting = false;
     }
 }

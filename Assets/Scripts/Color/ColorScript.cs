@@ -9,16 +9,31 @@ namespace ColorScript
         public float Red;
         public float Blue;
         public float Green;
-        float TrueRed;
-        float TrueBlue;
-        float TrueGreen;
+        private Color lastSeen;
+        private float lastRed, lastGreen, lastBlue;
+        private bool synced;
+
         void Update()
         {
-            TrueRed = Red / 10f;
-            TrueBlue = Blue / 10f;
-            TrueGreen = Green / 10f;
-            Color myColour = new Color(TrueRed, TrueGreen, TrueBlue);
-            PhotonVRManager.SetColour(myColour);
+            Color current = PhotonVRManager.GetColour(); // works with or without a manager
+
+            // Something else (keyboard, sliders, saved value) set the colour: follow it, don't overwrite it.
+            if (!synced || current != lastSeen)
+            {
+                synced = true;
+                lastSeen = current;
+                Red = lastRed = lastSeen.r * 10f;
+                Green = lastGreen = lastSeen.g * 10f;
+                Blue = lastBlue = lastSeen.b * 10f;
+                return;
+            }
+
+            if (Red == lastRed && Green == lastGreen && Blue == lastBlue) return;
+            lastRed = Red;
+            lastGreen = Green;
+            lastBlue = Blue;
+            PhotonVRManager.SetColour(new Color(Red / 10f, Green / 10f, Blue / 10f));
+            lastSeen = PhotonVRManager.GetColour();
         }
     }
 }
