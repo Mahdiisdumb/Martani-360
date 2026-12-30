@@ -12,6 +12,7 @@ public class MainMenuHandler : MonoBehaviour
     public TextMeshProUGUI Desc;
     public Image LoadIconHere;
     public Button Goto;
+    public int GlobalSceneInt;
     [Serializable]
     public class GameModeArray
     {
@@ -33,8 +34,9 @@ public class MainMenuHandler : MonoBehaviour
                 Title.text = game.name;
                 Desc.text = game.desc;
                 LoadIconHere.sprite = game.ico;
+                GlobalSceneInt = game.index;
             });   
         }
-        Goto.onClick.AddListener(() => { SceneManager.LoadScene(game.index); });
+        Goto.onClick.AddListener(() => { SceneManager.LoadScene(GlobalSceneInt);});
     }
 }

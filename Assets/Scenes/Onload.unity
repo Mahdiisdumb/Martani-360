@@ -7082,6 +7082,16 @@ MonoBehaviour:
     desc: The Main Area, shop and hangout. Joystick movement.
     name: Lobby
     index: 1
+  - Game: {fileID: 1980578595}
+    ico: {fileID: 572968640257494767, guid: 3cc852972960f374699d4ea737b171c7, type: 3}
+    desc: What it literallty says in the screenshit
+    name: Tributes
+    index: 3
+  - Game: {fileID: 769508533}
+    ico: {fileID: 860063722, guid: efbd1d11ee6e9cf4f850e306549bae44, type: 3}
+    desc: 'Ruant Ruant Ruant Ruant Ruant Ruant Ruant Ruant '
+    name: Ruant
+    index: 2
 --- !u!1 &1192951745
 GameObject:
   m_ObjectHideFlags: 0
